@@ -16,6 +16,8 @@ export function useGearRatioInputs() {
 	);
 	const [committedGearRatios, setCommittedGearRatios] =
 		useState<CommittedGearRatios | null>(null);
+	const [hasCommittedGearRatioError, setHasCommittedGearRatioError] =
+		useState(false);
 
 	const handleGearRatioChange = useCallback(
 		(field: GearRatioField, value: string) => {
@@ -150,6 +152,7 @@ export function useGearRatioInputs() {
 				}
 
 				setGearRatioInputs(nextInputs);
+				setHasCommittedGearRatioError(true);
 				return;
 			}
 
@@ -193,6 +196,7 @@ export function useGearRatioInputs() {
 				};
 
 				setGearRatioInputs(nextInputs);
+				setHasCommittedGearRatioError(true);
 				return;
 			}
 
@@ -208,6 +212,7 @@ export function useGearRatioInputs() {
 			};
 
 			setGearRatioInputs(nextInputs);
+			setHasCommittedGearRatioError(false);
 			setCommittedGearRatios({
 				first: firstValue,
 				last: lastValue,
@@ -220,6 +225,7 @@ export function useGearRatioInputs() {
 		commitGearRatio,
 		committedGearRatios,
 		gearRatioInputs,
+		hasCommittedGearRatioError,
 		handleGearRatioChange,
 	};
 }

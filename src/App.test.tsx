@@ -26,6 +26,13 @@ function getNumberAttribute(element: Element, attributeName: string) {
 	return Number(attributeValue);
 }
 
+function getGraphRedlineY() {
+	return getNumberAttribute(
+		within(getGearRatioGraph()).getByTestId("redline"),
+		"y1",
+	);
+}
+
 describe("App", () => {
 	it("renders the empty gear ratio graph with RPM scale elements", () => {
 		render(<App />);
@@ -80,6 +87,36 @@ describe("App", () => {
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("8")).toBeInTheDocument();
 		expect(within(graph).getByText("16")).toBeInTheDocument();
+	});
+
+	it("updates safe controls in the initial empty state without calculating ratios", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const initialRedlineY = getGraphRedlineY();
+		const gearCountSelect = screen.getByRole("combobox", { name: "기어 수" });
+		const uniformitySlider = screen.getByRole("slider", { name: "균일도" });
+		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+
+		await user.click(gearCountSelect);
+		await user.click(screen.getByRole("option", { name: "3단" }));
+		await user.click(uniformitySlider);
+		await user.keyboard("{ArrowRight}".repeat(10));
+		await user.click(rpmSlider);
+		await user.keyboard("{ArrowRight}".repeat(10));
+
+		expect(gearCountSelect).toHaveTextContent("3단");
+		expect(screen.getByText("균일도 60%")).toBeInTheDocument();
+		expect(screen.getByText("변속 RPM 10,000")).toBeInTheDocument();
+		expect(screen.getAllByRole("row")).toHaveLength(4);
+		expect(screen.getByRole("row", { name: "1단 — —" })).toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "2단 — —" })).toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "3단 — —" })).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).queryAllByTestId("gear-segment"),
+		).toHaveLength(0);
+		expect(getGraphRedlineY()).toBeLessThan(initialRedlineY);
 	});
 
 	it("renders graph gear segments from committed rounded gear ratios", async () => {
@@ -293,6 +330,93 @@ describe("App", () => {
 		expect(
 			screen.getByRole("row", { name: "6단 0.78 7,888" }),
 		).toBeInTheDocument();
+	});
+
+	it("freezes calculated output while a committed gear ratio error is unresolved", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const firstGearRatioInput = getFirstGearRatioInput();
+		const lastGearRatioInput = getLastGearRatioInput();
+
+		await user.type(firstGearRatioInput, "2.89");
+		await user.type(lastGearRatioInput, "0.78");
+		await user.tab();
+
+		const frozenRedlineY = getGraphRedlineY();
+
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+		).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
+		).toHaveLength(6);
+
+		await user.clear(lastGearRatioInput);
+		await user.type(lastGearRatioInput, "0.47");
+		await user.tab();
+
+		const gearCountSelect = screen.getByRole("combobox", { name: "기어 수" });
+		const uniformitySlider = screen.getByRole("slider", { name: "균일도" });
+		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+
+		await user.click(gearCountSelect);
+		await user.click(screen.getByRole("option", { name: "3단" }));
+		await user.click(uniformitySlider);
+		await user.keyboard("{ArrowRight}".repeat(10));
+		await user.click(rpmSlider);
+		await user.keyboard("{ArrowRight}".repeat(60));
+
+		expect(lastGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("0.48부터 6.00까지 입력하세요"),
+		).toBeInTheDocument();
+		expect(gearCountSelect).toHaveTextContent("3단");
+		expect(screen.getByText("균일도 60%")).toBeInTheDocument();
+		expect(screen.getByText("변속 RPM 15,000")).toBeInTheDocument();
+		expect(screen.getAllByRole("row")).toHaveLength(7);
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+		).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
+		).toHaveLength(6);
+		expect(getGraphRedlineY()).toBeCloseTo(frozenRedlineY);
+		expect(within(getGearRatioGraph()).getByText("5")).toBeInTheDocument();
+		expect(within(getGearRatioGraph()).getByText("10")).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).queryByText("8"),
+		).not.toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).queryByText("16"),
+		).not.toBeInTheDocument();
+
+		await user.clear(lastGearRatioInput);
+		await user.type(lastGearRatioInput, "0.70");
+
+		expect(screen.getAllByRole("row")).toHaveLength(7);
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+		).toBeInTheDocument();
+		expect(getGraphRedlineY()).toBeCloseTo(frozenRedlineY);
+
+		await user.tab();
+
+		expect(lastGearRatioInput).not.toHaveAttribute("aria-invalid");
+		expect(screen.getAllByRole("row")).toHaveLength(4);
+		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 1.31 6,799" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "3단 0.70 8,015" }),
+		).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
+		).toHaveLength(3);
+		expect(within(getGearRatioGraph()).getByText("8")).toBeInTheDocument();
+		expect(within(getGearRatioGraph()).getByText("16")).toBeInTheDocument();
 	});
 
 	it("updates the row count when the gear count changes", async () => {

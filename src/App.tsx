@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CalculatorControls } from "@/components/calculator-controls";
 import { GearRatioGraph } from "@/components/gear-ratio-graph";
@@ -8,8 +8,14 @@ import {
 	DEFAULT_GEAR_COUNT,
 	DEFAULT_SHIFT_RPM,
 	DEFAULT_UNIFORMITY_PERCENT,
+	type GearCalculation,
 } from "@/gear-ratio/domain";
 import { useGearRatioInputs } from "@/hooks/use-gear-ratio-inputs";
+
+type DisplayedCalculation = {
+	calculation: GearCalculation;
+	shiftRpm: number;
+};
 
 function App() {
 	const [gearCount, setGearCount] = useState(DEFAULT_GEAR_COUNT);
@@ -17,10 +23,13 @@ function App() {
 		DEFAULT_UNIFORMITY_PERCENT,
 	);
 	const [shiftRpm, setShiftRpm] = useState(DEFAULT_SHIFT_RPM);
+	const [lastValidCalculation, setLastValidCalculation] =
+		useState<DisplayedCalculation | null>(null);
 	const {
 		commitGearRatio,
 		committedGearRatios,
 		gearRatioInputs,
+		hasCommittedGearRatioError,
 		handleGearRatioChange,
 	} = useGearRatioInputs();
 
@@ -35,7 +44,23 @@ function App() {
 			}),
 		[committedGearRatios, gearCount, uniformityPercent, shiftRpm],
 	);
-	const rows = calculation.rows;
+
+	useEffect(() => {
+		if (hasCommittedGearRatioError || calculation.roundedRatios === null) {
+			return;
+		}
+
+		setLastValidCalculation({
+			calculation,
+			shiftRpm,
+		});
+	}, [calculation, hasCommittedGearRatioError, shiftRpm]);
+
+	const displayedCalculation =
+		hasCommittedGearRatioError && lastValidCalculation !== null
+			? lastValidCalculation
+			: { calculation, shiftRpm };
+	const rows = displayedCalculation.calculation.rows;
 
 	return (
 		<main className="min-h-svh p-6">
@@ -59,8 +84,8 @@ function App() {
 
 				<div className="space-y-4">
 					<GearRatioGraph
-						gearRatios={calculation.roundedRatios}
-						shiftRpm={shiftRpm}
+						gearRatios={displayedCalculation.calculation.roundedRatios}
+						shiftRpm={displayedCalculation.shiftRpm}
 					/>
 
 					<GearRatioResultTable rows={rows} />
