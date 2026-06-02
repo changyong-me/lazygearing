@@ -20,10 +20,8 @@ function App() {
 	const {
 		commitGearRatio,
 		committedGearRatios,
-		firstGearRatioRef,
 		gearRatioInputs,
 		handleGearRatioChange,
-		lastGearRatioRef,
 	} = useGearRatioInputs();
 
 	const calculation = useMemo(
@@ -48,10 +46,8 @@ function App() {
 				<h1 id="app-title">LazyGearing</h1>
 
 				<CalculatorControls
-					firstGearRatioRef={firstGearRatioRef}
 					gearCount={gearCount}
 					gearRatioInputs={gearRatioInputs}
-					lastGearRatioRef={lastGearRatioRef}
 					shiftRpm={shiftRpm}
 					uniformityPercent={uniformityPercent}
 					onGearCountChange={setGearCount}

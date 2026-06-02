@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type {
 	CommittedGearRatios,
 	GearRatioField,
@@ -16,24 +16,6 @@ export function useGearRatioInputs() {
 	);
 	const [committedGearRatios, setCommittedGearRatios] =
 		useState<CommittedGearRatios | null>(null);
-	const [pendingSelectionField, setPendingSelectionField] =
-		useState<GearRatioField | null>(null);
-	const firstGearRatioRef = useRef<HTMLInputElement>(null);
-	const lastGearRatioRef = useRef<HTMLInputElement>(null);
-
-	useLayoutEffect(() => {
-		if (pendingSelectionField === null) {
-			return;
-		}
-
-		const input =
-			pendingSelectionField === "first"
-				? firstGearRatioRef.current
-				: lastGearRatioRef.current;
-
-		input?.select();
-		setPendingSelectionField(null);
-	}, [pendingSelectionField]);
 
 	const handleGearRatioChange = useCallback(
 		(field: GearRatioField, value: string) => {
@@ -136,7 +118,7 @@ export function useGearRatioInputs() {
 	);
 
 	const commitGearRatio = useCallback(
-		(field: GearRatioField, source: "blur" | "enter") => {
+		(field: GearRatioField) => {
 			const currentInput = gearRatioInputs[field];
 
 			if (!currentInput.dirty) {
@@ -176,10 +158,6 @@ export function useGearRatioInputs() {
 				error: null,
 				value: currentValidation.formatted,
 			};
-
-			if (source === "enter") {
-				setPendingSelectionField(field);
-			}
 
 			const otherValidation = validateGearRatio(
 				gearRatioInputs[otherField].value.trim(),
@@ -241,9 +219,7 @@ export function useGearRatioInputs() {
 	return {
 		commitGearRatio,
 		committedGearRatios,
-		firstGearRatioRef,
 		gearRatioInputs,
 		handleGearRatioChange,
-		lastGearRatioRef,
 	};
 }

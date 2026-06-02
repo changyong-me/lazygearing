@@ -170,7 +170,7 @@ describe("App", () => {
 		}
 	});
 
-	it("formats committed ratios and selects the full input contents after Enter", async () => {
+	it("formats committed ratios without selecting text after Enter", async () => {
 		const user = userEvent.setup();
 
 		render(<App />);
@@ -187,8 +187,9 @@ describe("App", () => {
 		await user.keyboard("{Enter}");
 
 		expect(lastGearRatioInput).toHaveValue("0.70");
-		expect(lastGearRatioInput.selectionStart).toBe(0);
-		expect(lastGearRatioInput.selectionEnd).toBe("0.70".length);
+		expect(lastGearRatioInput.selectionStart).toBe(
+			lastGearRatioInput.selectionEnd,
+		);
 		expect(screen.getByRole("row", { name: "1단 2.00 —" })).toBeInTheDocument();
 		expect(
 			screen.getByRole("row", { name: "6단 0.70 8,077" }),

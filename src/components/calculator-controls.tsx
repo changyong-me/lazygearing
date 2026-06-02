@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from "react";
+import type { KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,27 +18,21 @@ import {
 	GEAR_COUNT_OPTIONS,
 } from "@/gear-ratio/domain";
 
-type CommitSource = "blur" | "enter";
-
 type CalculatorControlsProps = {
-	firstGearRatioRef: Ref<HTMLInputElement>;
 	gearCount: number;
 	gearRatioInputs: GearRatioInputs;
-	lastGearRatioRef: Ref<HTMLInputElement>;
 	shiftRpm: number;
 	uniformityPercent: number;
 	onGearCountChange: (gearCount: number) => void;
 	onGearRatioChange: (field: GearRatioField, value: string) => void;
-	onGearRatioCommit: (field: GearRatioField, source: CommitSource) => void;
+	onGearRatioCommit: (field: GearRatioField) => void;
 	onShiftRpmChange: (shiftRpm: number) => void;
 	onUniformityPercentChange: (uniformityPercent: number) => void;
 };
 
 export function CalculatorControls({
-	firstGearRatioRef,
 	gearCount,
 	gearRatioInputs,
-	lastGearRatioRef,
 	shiftRpm,
 	uniformityPercent,
 	onGearCountChange,
@@ -51,7 +45,7 @@ export function CalculatorControls({
 		(field: GearRatioField) => (event: KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
-				onGearRatioCommit(field, "enter");
+				onGearRatioCommit(field);
 			}
 		};
 
@@ -67,10 +61,9 @@ export function CalculatorControls({
 					id="first-gear-ratio"
 					inputMode="decimal"
 					placeholder="2.89"
-					ref={firstGearRatioRef}
 					type="text"
 					value={gearRatioInputs.first.value}
-					onBlur={() => onGearRatioCommit("first", "blur")}
+					onBlur={() => onGearRatioCommit("first")}
 					onChange={(event) => onGearRatioChange("first", event.target.value)}
 					onKeyDown={handleGearRatioKeyDown("first")}
 				/>
@@ -91,10 +84,9 @@ export function CalculatorControls({
 					id="last-gear-ratio"
 					inputMode="decimal"
 					placeholder="0.78"
-					ref={lastGearRatioRef}
 					type="text"
 					value={gearRatioInputs.last.value}
-					onBlur={() => onGearRatioCommit("last", "blur")}
+					onBlur={() => onGearRatioCommit("last")}
 					onChange={(event) => onGearRatioChange("last", event.target.value)}
 					onKeyDown={handleGearRatioKeyDown("last")}
 				/>
