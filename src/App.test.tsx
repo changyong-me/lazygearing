@@ -33,6 +33,12 @@ function getGraphRedlineY() {
 	);
 }
 
+function expectSeparatedControlValue(label: string, value: string) {
+	expect(screen.getByText(label)).toBeInTheDocument();
+	expect(screen.getByText(value)).toBeInTheDocument();
+	expect(screen.queryByText(`${label} ${value}`)).not.toBeInTheDocument();
+}
+
 describe("App", () => {
 	it("renders the empty gear ratio graph with RPM scale elements", () => {
 		render(<App />);
@@ -65,7 +71,7 @@ describe("App", () => {
 		const updatedRedline = within(getGearRatioGraph()).getByTestId("redline");
 		const updatedY = getNumberAttribute(updatedRedline, "y1");
 
-		expect(screen.getByText("변속 RPM 10,000")).toBeInTheDocument();
+		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(updatedY).toBeLessThan(initialY);
 		expect(updatedY).toBeCloseTo(24);
 		expect(updatedRedline).toHaveAttribute("stroke-width", "2");
@@ -83,7 +89,7 @@ describe("App", () => {
 
 		const graph = getGearRatioGraph();
 
-		expect(screen.getByText("변속 RPM 15,000")).toBeInTheDocument();
+		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("8")).toBeInTheDocument();
 		expect(within(graph).getByText("16")).toBeInTheDocument();
@@ -107,8 +113,8 @@ describe("App", () => {
 		await user.keyboard("{ArrowRight}".repeat(10));
 
 		expect(gearCountSelect).toHaveTextContent("3단");
-		expect(screen.getByText("균일도 60%")).toBeInTheDocument();
-		expect(screen.getByText("변속 RPM 10,000")).toBeInTheDocument();
+		expectSeparatedControlValue("균일도", "60%");
+		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 — —" })).toBeInTheDocument();
 		expect(screen.getByRole("row", { name: "2단 — —" })).toBeInTheDocument();
@@ -181,8 +187,8 @@ describe("App", () => {
 
 		await user.tab();
 
-		expect(screen.getByText("균일도 50%")).toBeInTheDocument();
-		expect(screen.getByText("변속 RPM 9,000")).toBeInTheDocument();
+		expectSeparatedControlValue("균일도", "50%");
+		expectSeparatedControlValue("변속 RPM", "9,000");
 		expect(screen.getByRole("combobox", { name: "기어 수" })).toHaveTextContent(
 			"6단",
 		);
@@ -373,8 +379,8 @@ describe("App", () => {
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
 		expect(gearCountSelect).toHaveTextContent("3단");
-		expect(screen.getByText("균일도 60%")).toBeInTheDocument();
-		expect(screen.getByText("변속 RPM 15,000")).toBeInTheDocument();
+		expectSeparatedControlValue("균일도", "60%");
+		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
 			screen.getByRole("row", { name: "6단 0.78 7,888" }),
@@ -459,7 +465,7 @@ describe("App", () => {
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 
-		expect(screen.getByText("변속 RPM 10,000")).toBeInTheDocument();
+		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(
 			screen.getByRole("row", { name: "2단 1.88 6,505" }),
 		).toBeInTheDocument();

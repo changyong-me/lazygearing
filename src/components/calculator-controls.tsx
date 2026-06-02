@@ -2,6 +2,7 @@ import type { KeyboardEvent } from "react";
 
 import {
 	Field,
+	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
@@ -125,7 +126,8 @@ export function CalculatorControls({
 			</Field>
 
 			<Field>
-				<FieldLabel>균일도 {uniformityPercent}%</FieldLabel>
+				<FieldLabel>균일도</FieldLabel>
+				<FieldDescription>{uniformityPercent}%</FieldDescription>
 				<Slider
 					aria-label="균일도"
 					max={100}
@@ -139,7 +141,8 @@ export function CalculatorControls({
 			</Field>
 
 			<Field className="md:col-span-2">
-				<FieldLabel>변속 RPM {formatNumber(shiftRpm)}</FieldLabel>
+				<FieldLabel>변속 RPM</FieldLabel>
+				<FieldDescription>{formatNumber(shiftRpm)}</FieldDescription>
 				<Slider
 					aria-label="변속 RPM"
 					max={15000}
