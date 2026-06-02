@@ -66,7 +66,7 @@ function App() {
 		<main className="min-h-svh p-6">
 			<section
 				aria-labelledby="app-title"
-				className="mx-auto max-w-4xl space-y-6"
+				className="mx-auto flex max-w-4xl flex-col gap-6"
 			>
 				<h1 id="app-title">LazyGearing</h1>
 
@@ -82,7 +82,7 @@ function App() {
 					onUniformityPercentChange={setUniformityPercent}
 				/>
 
-				<div className="space-y-4">
+				<div className="flex flex-col gap-4">
 					<GearRatioGraph
 						gearRatios={displayedCalculation.calculation.roundedRatios}
 						shiftRpm={displayedCalculation.shiftRpm}
