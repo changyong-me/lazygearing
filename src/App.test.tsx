@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +12,120 @@ function getLastGearRatioInput() {
 	return screen.getByLabelText("마지막 단 기어비") as HTMLInputElement;
 }
 
+function getGearRatioGraph() {
+	return screen.getByRole("img", { name: "기어비 그래프" });
+}
+
+function getNumberAttribute(element: Element, attributeName: string) {
+	const attributeValue = element.getAttribute(attributeName);
+
+	if (attributeValue === null) {
+		throw new Error(`Missing ${attributeName} attribute`);
+	}
+
+	return Number(attributeValue);
+}
+
 describe("App", () => {
+	it("renders the empty gear ratio graph with RPM scale elements", () => {
+		render(<App />);
+
+		const graph = getGearRatioGraph();
+
+		expect(within(graph).getByText("RPM (x1000)")).toBeInTheDocument();
+		expect(within(graph).getByText("0")).toBeInTheDocument();
+		expect(within(graph).getByText("5")).toBeInTheDocument();
+		expect(within(graph).getByText("10")).toBeInTheDocument();
+		expect(within(graph).getByTestId("plot-box")).toBeInTheDocument();
+		expect(within(graph).getAllByTestId("origin-line")).toHaveLength(2);
+		expect(within(graph).getAllByTestId("rpm-grid-line")).toHaveLength(8);
+		expect(within(graph).getByTestId("redline")).toBeInTheDocument();
+		expect(within(graph).queryAllByTestId("gear-segment")).toHaveLength(0);
+	});
+
+	it("moves the graph redline when shift RPM changes", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const initialRedline = within(getGearRatioGraph()).getByTestId("redline");
+		const initialY = getNumberAttribute(initialRedline, "y1");
+		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+
+		await user.click(rpmSlider);
+		await user.keyboard("{ArrowRight}".repeat(10));
+
+		const updatedRedline = within(getGearRatioGraph()).getByTestId("redline");
+		const updatedY = getNumberAttribute(updatedRedline, "y1");
+
+		expect(screen.getByText("변속 RPM 10,000")).toBeInTheDocument();
+		expect(updatedY).toBeLessThan(initialY);
+		expect(updatedY).toBeCloseTo(24);
+		expect(updatedRedline).toHaveAttribute("stroke-width", "2");
+	});
+
+	it("updates graph RPM labels from the rounded max RPM scale", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+
+		await user.click(rpmSlider);
+		await user.keyboard("{ArrowRight}".repeat(60));
+
+		const graph = getGearRatioGraph();
+
+		expect(screen.getByText("변속 RPM 15,000")).toBeInTheDocument();
+		expect(within(graph).getByText("0")).toBeInTheDocument();
+		expect(within(graph).getByText("8")).toBeInTheDocument();
+		expect(within(graph).getByText("16")).toBeInTheDocument();
+	});
+
+	it("renders graph gear segments from committed rounded gear ratios", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		await user.type(screen.getByLabelText("1단 기어비"), "2.89");
+		await user.type(screen.getByLabelText("마지막 단 기어비"), "0.78");
+		await user.tab();
+
+		const graph = getGearRatioGraph();
+		const plotBox = within(graph).getByTestId("plot-box");
+		const redline = within(graph).getByTestId("redline");
+		const segments = within(graph).getAllByTestId("gear-segment");
+		const plotLeft = getNumberAttribute(plotBox, "x");
+		const plotBottom =
+			getNumberAttribute(plotBox, "y") + getNumberAttribute(plotBox, "height");
+		const plotWidth = getNumberAttribute(plotBox, "width");
+		const plotHeight = getNumberAttribute(plotBox, "height");
+		const redlineY = getNumberAttribute(redline, "y1");
+		const firstSegment = segments[0];
+		const secondSegment = segments[1];
+		const finalSegment = segments[segments.length - 1];
+
+		expect(segments).toHaveLength(6);
+
+		for (const segment of segments) {
+			expect(segment).toHaveAttribute("stroke-linecap", "round");
+		}
+
+		expect(getNumberAttribute(firstSegment, "x1")).toBeCloseTo(plotLeft);
+		expect(getNumberAttribute(firstSegment, "y1")).toBeCloseTo(plotBottom);
+		expect(getNumberAttribute(firstSegment, "x2")).toBeCloseTo(
+			plotLeft + plotWidth * (0.78 / 2.89),
+		);
+		expect(getNumberAttribute(firstSegment, "y2")).toBeCloseTo(redlineY);
+		expect(getNumberAttribute(secondSegment, "y1")).toBeCloseTo(
+			plotBottom - ((9000 * 1.88) / 2.89 / 10000) * plotHeight,
+		);
+		expect(getNumberAttribute(finalSegment, "x2")).toBeCloseTo(
+			plotLeft + plotWidth,
+		);
+		expect(getNumberAttribute(finalSegment, "y2")).toBeCloseTo(redlineY);
+	});
+
 	it("calculates the default six-speed table after committing valid gear ratios", async () => {
 		const user = userEvent.setup();
 

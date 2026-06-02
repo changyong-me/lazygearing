@@ -26,6 +26,15 @@ const DEFAULT_SHIFT_RPM = 9000;
 const EMPTY_VALUE = "—";
 const MIN_GEAR_RATIO = 0.48;
 const MAX_GEAR_RATIO = 6;
+const GRAPH_WIDTH = 500;
+const GRAPH_HEIGHT = 300;
+const PLOT_LEFT = 88;
+const PLOT_TOP = 24;
+const PLOT_RIGHT = 484;
+const PLOT_BOTTOM = 276;
+const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
+const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
+const RPM_GRID_LINE_COUNT = 8;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -33,6 +42,11 @@ type GearRow = {
 	gear: string;
 	ratio: string;
 	shiftAfterRpm: string;
+};
+
+type GearCalculation = {
+	rows: GearRow[];
+	roundedRatios: number[] | null;
 };
 
 type GearRatioField = "first" | "last";
@@ -152,12 +166,194 @@ function roundGearRatio(value: number) {
 	return Math.round(value * 100) / 100;
 }
 
+function calculateMaxRpm(shiftRpm: number) {
+	return Math.ceil(shiftRpm / 2000) * 2000;
+}
+
+function getGraphY(rpm: number, maxRpm: number) {
+	return PLOT_BOTTOM - (rpm / maxRpm) * PLOT_HEIGHT;
+}
+
+function getGraphX(ratio: number, finalRatio: number) {
+	return PLOT_LEFT + PLOT_WIDTH * (finalRatio / ratio);
+}
+
+function formatRpmScaleLabel(rpm: number) {
+	return String(rpm / 1000);
+}
+
 function buildEmptyRows(gearCount: number): GearRow[] {
 	return Array.from({ length: gearCount }, (_, index) => ({
 		gear: `${index + 1}단`,
 		ratio: EMPTY_VALUE,
 		shiftAfterRpm: EMPTY_VALUE,
 	}));
+}
+
+function buildGearSegments({
+	gearRatios,
+	maxRpm,
+	shiftRpm,
+}: {
+	gearRatios: number[] | null;
+	maxRpm: number;
+	shiftRpm: number;
+}) {
+	const finalRatio = gearRatios?.[gearRatios.length - 1];
+
+	if (gearRatios === null || finalRatio === undefined) {
+		return [];
+	}
+
+	return gearRatios.map((ratio, index) => {
+		const x2 = getGraphX(ratio, finalRatio);
+
+		if (index === 0) {
+			return {
+				gear: index + 1,
+				x1: PLOT_LEFT,
+				x2,
+				y1: PLOT_BOTTOM,
+				y2: getGraphY(shiftRpm, maxRpm),
+			};
+		}
+
+		const previousRatio = gearRatios[index - 1] ?? ratio;
+
+		return {
+			gear: index + 1,
+			x1: getGraphX(previousRatio, finalRatio),
+			x2,
+			y1: getGraphY(shiftRpm * (ratio / previousRatio), maxRpm),
+			y2: getGraphY(shiftRpm, maxRpm),
+		};
+	});
+}
+
+function GearRatioGraph({
+	gearRatios,
+	shiftRpm,
+}: {
+	gearRatios: number[] | null;
+	shiftRpm: number;
+}) {
+	const maxRpm = calculateMaxRpm(shiftRpm);
+	const middleRpm = maxRpm / 2;
+	const redlineY = getGraphY(shiftRpm, maxRpm);
+	const gridInterval = maxRpm / RPM_GRID_LINE_COUNT;
+	const gridLines = Array.from(
+		{ length: RPM_GRID_LINE_COUNT },
+		(_, index) => gridInterval * (index + 1),
+	);
+	const gearSegments = buildGearSegments({
+		gearRatios,
+		maxRpm,
+		shiftRpm,
+	});
+
+	return (
+		<svg
+			aria-label="기어비 그래프"
+			className="block aspect-[5/3] w-full text-foreground"
+			role="img"
+			viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}
+		>
+			<text
+				className="fill-muted-foreground text-[12px]"
+				textAnchor="middle"
+				transform={`rotate(-90 18 ${GRAPH_HEIGHT / 2})`}
+				x="18"
+				y={GRAPH_HEIGHT / 2}
+			>
+				RPM (x1000)
+			</text>
+			<text
+				className="fill-muted-foreground text-[12px]"
+				textAnchor="end"
+				x={PLOT_LEFT - 12}
+				y={PLOT_BOTTOM}
+			>
+				0
+			</text>
+			<text
+				className="fill-muted-foreground text-[12px]"
+				textAnchor="end"
+				x={PLOT_LEFT - 12}
+				y={getGraphY(middleRpm, maxRpm)}
+			>
+				{formatRpmScaleLabel(middleRpm)}
+			</text>
+			<text
+				className="fill-muted-foreground text-[12px]"
+				textAnchor="end"
+				x={PLOT_LEFT - 12}
+				y={getGraphY(maxRpm, maxRpm)}
+			>
+				{formatRpmScaleLabel(maxRpm)}
+			</text>
+			<rect
+				className="fill-none stroke-foreground"
+				data-testid="plot-box"
+				height={PLOT_HEIGHT}
+				width={PLOT_WIDTH}
+				x={PLOT_LEFT}
+				y={PLOT_TOP}
+			/>
+			<line
+				className="stroke-foreground"
+				data-testid="origin-line"
+				x1={PLOT_LEFT}
+				x2={PLOT_LEFT}
+				y1={PLOT_TOP}
+				y2={PLOT_BOTTOM}
+			/>
+			<line
+				className="stroke-foreground"
+				data-testid="origin-line"
+				x1={PLOT_LEFT}
+				x2={PLOT_RIGHT}
+				y1={PLOT_BOTTOM}
+				y2={PLOT_BOTTOM}
+			/>
+			{gridLines.map((rpm) => {
+				const y = getGraphY(rpm, maxRpm);
+
+				return (
+					<line
+						className="stroke-muted-foreground"
+						data-testid="rpm-grid-line"
+						key={rpm}
+						x1={PLOT_LEFT}
+						x2={PLOT_RIGHT}
+						y1={y}
+						y2={y}
+					/>
+				);
+			})}
+			{gearSegments.map((segment) => (
+				<line
+					className="stroke-foreground"
+					data-testid="gear-segment"
+					key={`gear-${segment.gear}`}
+					strokeLinecap="round"
+					strokeWidth="2"
+					x1={segment.x1}
+					x2={segment.x2}
+					y1={segment.y1}
+					y2={segment.y2}
+				/>
+			))}
+			<line
+				className="stroke-destructive"
+				data-testid="redline"
+				strokeWidth="2"
+				x1={PLOT_LEFT}
+				x2={PLOT_RIGHT}
+				y1={redlineY}
+				y2={redlineY}
+			/>
+		</svg>
+	);
 }
 
 function calculateRows({
@@ -172,9 +368,12 @@ function calculateRows({
 	gearCount: number;
 	uniformityPercent: number;
 	shiftRpm: number;
-}): GearRow[] {
+}): GearCalculation {
 	if (firstGearRatio === null || lastGearRatio === null) {
-		return buildEmptyRows(gearCount);
+		return {
+			roundedRatios: null,
+			rows: buildEmptyRows(gearCount),
+		};
 	}
 
 	const q = 0.5 + uniformityPercent * 0.005;
@@ -188,16 +387,19 @@ function calculateRows({
 		return roundGearRatio(rawRatio);
 	});
 
-	return roundedRatios.map((ratio, index) => ({
-		gear: `${index + 1}단`,
-		ratio: ratio.toFixed(2),
-		shiftAfterRpm:
-			index === 0
-				? EMPTY_VALUE
-				: formatNumber(
-						Math.round(shiftRpm * (ratio / roundedRatios[index - 1])),
-					),
-	}));
+	return {
+		roundedRatios,
+		rows: roundedRatios.map((ratio, index) => ({
+			gear: `${index + 1}단`,
+			ratio: ratio.toFixed(2),
+			shiftAfterRpm:
+				index === 0
+					? EMPTY_VALUE
+					: formatNumber(
+							Math.round(shiftRpm * (ratio / roundedRatios[index - 1])),
+						),
+		})),
+	};
 }
 
 function App() {
@@ -218,7 +420,7 @@ function App() {
 	const firstGearRatioRef = useRef<HTMLInputElement>(null);
 	const lastGearRatioRef = useRef<HTMLInputElement>(null);
 
-	const rows = useMemo(
+	const calculation = useMemo(
 		() =>
 			calculateRows({
 				firstGearRatio: committedGearRatios?.first ?? null,
@@ -229,6 +431,7 @@ function App() {
 			}),
 		[committedGearRatios, gearCount, uniformityPercent, shiftRpm],
 	);
+	const rows = calculation.rows;
 
 	useLayoutEffect(() => {
 		if (pendingSelectionField === null) {
@@ -568,26 +771,33 @@ function App() {
 					</div>
 				</div>
 
-				<Table aria-label="기어비 계산 결과">
-					<TableHeader>
-						<TableRow>
-							<TableHead>기어</TableHead>
-							<TableHead className="text-right">기어비</TableHead>
-							<TableHead className="text-right">변속 후 RPM</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{rows.map((row) => (
-							<TableRow key={row.gear}>
-								<TableCell>{row.gear}</TableCell>
-								<TableCell className="text-right">{row.ratio}</TableCell>
-								<TableCell className="text-right">
-									{row.shiftAfterRpm}
-								</TableCell>
+				<div className="space-y-4">
+					<GearRatioGraph
+						gearRatios={calculation.roundedRatios}
+						shiftRpm={shiftRpm}
+					/>
+
+					<Table aria-label="기어비 계산 결과">
+						<TableHeader>
+							<TableRow>
+								<TableHead>기어</TableHead>
+								<TableHead className="text-right">기어비</TableHead>
+								<TableHead className="text-right">변속 후 RPM</TableHead>
 							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+						</TableHeader>
+						<TableBody>
+							{rows.map((row) => (
+								<TableRow key={row.gear}>
+									<TableCell>{row.gear}</TableCell>
+									<TableCell className="text-right">{row.ratio}</TableCell>
+									<TableCell className="text-right">
+										{row.shiftAfterRpm}
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				</div>
 			</section>
 		</main>
 	);
