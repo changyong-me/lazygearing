@@ -1,10 +1,16 @@
 import type { KeyboardEvent } from "react";
 
+import {
+	Field,
+	FieldError,
+	FieldGroup,
+	FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
 	Select,
 	SelectContent,
+	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
@@ -50,9 +56,9 @@ export function CalculatorControls({
 		};
 
 	return (
-		<div className="grid gap-4 md:grid-cols-2">
-			<div className="space-y-2">
-				<Label htmlFor="first-gear-ratio">1단 기어비</Label>
+		<FieldGroup className="grid gap-4 md:grid-cols-2">
+			<Field data-invalid={gearRatioInputs.first.error ? true : undefined}>
+				<FieldLabel htmlFor="first-gear-ratio">1단 기어비</FieldLabel>
 				<Input
 					aria-describedby={
 						gearRatioInputs.first.error ? "first-gear-ratio-error" : undefined
@@ -68,14 +74,14 @@ export function CalculatorControls({
 					onKeyDown={handleGearRatioKeyDown("first")}
 				/>
 				{gearRatioInputs.first.error ? (
-					<p id="first-gear-ratio-error" className="text-sm text-destructive">
+					<FieldError id="first-gear-ratio-error">
 						{gearRatioInputs.first.error.message}
-					</p>
+					</FieldError>
 				) : null}
-			</div>
+			</Field>
 
-			<div className="space-y-2">
-				<Label htmlFor="last-gear-ratio">마지막 단 기어비</Label>
+			<Field data-invalid={gearRatioInputs.last.error ? true : undefined}>
+				<FieldLabel htmlFor="last-gear-ratio">마지막 단 기어비</FieldLabel>
 				<Input
 					aria-describedby={
 						gearRatioInputs.last.error ? "last-gear-ratio-error" : undefined
@@ -91,14 +97,14 @@ export function CalculatorControls({
 					onKeyDown={handleGearRatioKeyDown("last")}
 				/>
 				{gearRatioInputs.last.error ? (
-					<p id="last-gear-ratio-error" className="text-sm text-destructive">
+					<FieldError id="last-gear-ratio-error">
 						{gearRatioInputs.last.error.message}
-					</p>
+					</FieldError>
 				) : null}
-			</div>
+			</Field>
 
-			<div className="space-y-2">
-				<Label id="gear-count-label">기어 수</Label>
+			<Field className="[&>[data-slot=select-trigger]]:w-fit">
+				<FieldLabel id="gear-count-label">기어 수</FieldLabel>
 				<Select
 					value={String(gearCount)}
 					onValueChange={(value) => onGearCountChange(Number(value))}
@@ -107,17 +113,19 @@ export function CalculatorControls({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						{GEAR_COUNT_OPTIONS.map((option) => (
-							<SelectItem key={option} value={String(option)}>
-								{option}단
-							</SelectItem>
-						))}
+						<SelectGroup>
+							{GEAR_COUNT_OPTIONS.map((option) => (
+								<SelectItem key={option} value={String(option)}>
+									{option}단
+								</SelectItem>
+							))}
+						</SelectGroup>
 					</SelectContent>
 				</Select>
-			</div>
+			</Field>
 
-			<div className="space-y-2">
-				<Label>균일도 {uniformityPercent}%</Label>
+			<Field>
+				<FieldLabel>균일도 {uniformityPercent}%</FieldLabel>
 				<Slider
 					aria-label="균일도"
 					max={100}
@@ -128,10 +136,10 @@ export function CalculatorControls({
 						onUniformityPercentChange(value[0] ?? DEFAULT_UNIFORMITY_PERCENT)
 					}
 				/>
-			</div>
+			</Field>
 
-			<div className="space-y-2 md:col-span-2">
-				<Label>변속 RPM {formatNumber(shiftRpm)}</Label>
+			<Field className="md:col-span-2">
+				<FieldLabel>변속 RPM {formatNumber(shiftRpm)}</FieldLabel>
 				<Slider
 					aria-label="변속 RPM"
 					max={15000}
@@ -142,7 +150,7 @@ export function CalculatorControls({
 						onShiftRpmChange(value[0] ?? DEFAULT_SHIFT_RPM)
 					}
 				/>
-			</div>
-		</div>
+			</Field>
+		</FieldGroup>
 	);
 }
