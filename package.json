@@ -39,5 +39,12 @@
 		"typescript": "~6.0.2",
 		"vite": "^8.0.12",
 		"vitest": "^4.1.8"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": ">=11.5.0 <12",
+			"onFail": "download"
+		}
 	}
 }
