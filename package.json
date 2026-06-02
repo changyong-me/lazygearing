@@ -10,7 +10,8 @@
 		"format": "biome format --write .",
 		"typecheck": "tsc -b",
 		"test": "vitest run",
-		"preview": "vite preview"
+		"preview": "vite preview",
+		"deploy": "wrangler deploy"
 	},
 	"dependencies": {
 		"@fontsource-variable/geist": "^5.2.9",
@@ -38,7 +39,8 @@
 		"tailwindcss": "^4.3.0",
 		"typescript": "~6.0.2",
 		"vite": "^8.0.12",
-		"vitest": "^4.1.8"
+		"vitest": "^4.1.8",
+		"wrangler": "^4.96.0"
 	},
 	"devEngines": {
 		"packageManager": {
