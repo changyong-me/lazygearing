@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +24,8 @@ const DEFAULT_GEAR_COUNT = 6;
 const DEFAULT_UNIFORMITY_PERCENT = 50;
 const DEFAULT_SHIFT_RPM = 9000;
 const EMPTY_VALUE = "—";
+const MIN_GEAR_RATIO = 0.48;
+const MAX_GEAR_RATIO = 6;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -33,14 +35,117 @@ type GearRow = {
 	shiftAfterRpm: string;
 };
 
+type GearRatioField = "first" | "last";
+
+type GearRatioError = {
+	kind: "individual" | "relationship";
+	message: string;
+};
+
+type GearRatioInput = {
+	dirty: boolean;
+	error: GearRatioError | null;
+	value: string;
+};
+
+type GearRatioInputs = Record<GearRatioField, GearRatioInput>;
+
+type ValidGearRatio = {
+	formatted: string;
+	value: number;
+};
+
+type GearRatioValidation =
+	| {
+			error: GearRatioError;
+			valid: false;
+	  }
+	| ({
+			valid: true;
+	  } & ValidGearRatio);
+
+const initialGearRatioInputs: GearRatioInputs = {
+	first: {
+		dirty: false,
+		error: null,
+		value: "",
+	},
+	last: {
+		dirty: false,
+		error: null,
+		value: "",
+	},
+};
+
+const relationshipErrors: Record<GearRatioField, GearRatioError> = {
+	first: {
+		kind: "relationship",
+		message: "마지막 단 기어비 이상으로 입력하세요",
+	},
+	last: {
+		kind: "relationship",
+		message: "1단 기어비 이하로 입력하세요",
+	},
+};
+
 function formatNumber(value: number) {
 	return numberFormatter.format(value);
 }
 
-function parsePositiveDecimal(value: string) {
-	const parsed = Number(value.trim());
+function hasMoreThanTwoDecimals(value: string) {
+	const decimalPart = value.split(".")[1];
 
-	return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+	return decimalPart !== undefined && decimalPart.length > 2;
+}
+
+function validateGearRatio(value: string): GearRatioValidation {
+	if (value === "") {
+		return {
+			error: {
+				kind: "individual",
+				message: "값을 입력하세요",
+			},
+			valid: false,
+		};
+	}
+
+	const parsed = Number(value);
+
+	if (Number.isNaN(parsed)) {
+		return {
+			error: {
+				kind: "individual",
+				message: "숫자를 입력하세요",
+			},
+			valid: false,
+		};
+	}
+
+	if (hasMoreThanTwoDecimals(value)) {
+		return {
+			error: {
+				kind: "individual",
+				message: "소수점 둘째 자리까지 입력하세요",
+			},
+			valid: false,
+		};
+	}
+
+	if (parsed < MIN_GEAR_RATIO || parsed > MAX_GEAR_RATIO) {
+		return {
+			error: {
+				kind: "individual",
+				message: "0.48부터 6.00까지 입력하세요",
+			},
+			valid: false,
+		};
+	}
+
+	return {
+		formatted: parsed.toFixed(2),
+		valid: true,
+		value: parsed,
+	};
 }
 
 function roundGearRatio(value: number) {
@@ -96,25 +201,245 @@ function calculateRows({
 }
 
 function App() {
-	const [firstGearRatio, setFirstGearRatio] = useState("");
-	const [lastGearRatio, setLastGearRatio] = useState("");
+	const [gearRatioInputs, setGearRatioInputs] = useState<GearRatioInputs>(
+		initialGearRatioInputs,
+	);
+	const [committedGearRatios, setCommittedGearRatios] = useState<{
+		first: number;
+		last: number;
+	} | null>(null);
+	const [pendingSelectionField, setPendingSelectionField] =
+		useState<GearRatioField | null>(null);
 	const [gearCount, setGearCount] = useState(DEFAULT_GEAR_COUNT);
 	const [uniformityPercent, setUniformityPercent] = useState(
 		DEFAULT_UNIFORMITY_PERCENT,
 	);
 	const [shiftRpm, setShiftRpm] = useState(DEFAULT_SHIFT_RPM);
+	const firstGearRatioRef = useRef<HTMLInputElement>(null);
+	const lastGearRatioRef = useRef<HTMLInputElement>(null);
 
 	const rows = useMemo(
 		() =>
 			calculateRows({
-				firstGearRatio: parsePositiveDecimal(firstGearRatio),
-				lastGearRatio: parsePositiveDecimal(lastGearRatio),
+				firstGearRatio: committedGearRatios?.first ?? null,
+				lastGearRatio: committedGearRatios?.last ?? null,
 				gearCount,
 				uniformityPercent,
 				shiftRpm,
 			}),
-		[firstGearRatio, lastGearRatio, gearCount, uniformityPercent, shiftRpm],
+		[committedGearRatios, gearCount, uniformityPercent, shiftRpm],
 	);
+
+	useLayoutEffect(() => {
+		if (pendingSelectionField === null) {
+			return;
+		}
+
+		const input =
+			pendingSelectionField === "first"
+				? firstGearRatioRef.current
+				: lastGearRatioRef.current;
+
+		input?.select();
+		setPendingSelectionField(null);
+	}, [pendingSelectionField]);
+
+	const handleGearRatioChange = (field: GearRatioField, value: string) => {
+		setGearRatioInputs((currentInputs) => {
+			const currentInput = currentInputs[field];
+			const otherField = field === "first" ? "last" : "first";
+			const nextInputs: GearRatioInputs = {
+				...currentInputs,
+				[field]: {
+					...currentInput,
+					dirty: true,
+					value,
+				},
+			};
+
+			if (currentInput.error === null) {
+				return nextInputs;
+			}
+
+			const currentValidation = validateGearRatio(value.trim());
+
+			if (!currentValidation.valid) {
+				nextInputs[field] = {
+					...nextInputs[field],
+					error: currentValidation.error,
+				};
+
+				if (
+					currentInput.error.kind === "relationship" &&
+					currentInputs[otherField].error?.kind === "relationship"
+				) {
+					nextInputs[otherField] = {
+						...nextInputs[otherField],
+						error: null,
+					};
+				}
+
+				return nextInputs;
+			}
+
+			if (currentInput.error.kind !== "relationship") {
+				nextInputs[field] = {
+					...nextInputs[field],
+					error: null,
+				};
+
+				return nextInputs;
+			}
+
+			const otherValidation = validateGearRatio(
+				currentInputs[otherField].value.trim(),
+			);
+
+			if (!otherValidation.valid) {
+				nextInputs[field] = {
+					...nextInputs[field],
+					error: null,
+				};
+
+				return nextInputs;
+			}
+
+			const firstValue =
+				field === "first" ? currentValidation.value : otherValidation.value;
+			const lastValue =
+				field === "last" ? currentValidation.value : otherValidation.value;
+
+			if (firstValue < lastValue) {
+				nextInputs.first = {
+					...nextInputs.first,
+					error: relationshipErrors.first,
+				};
+				nextInputs.last = {
+					...nextInputs.last,
+					error: relationshipErrors.last,
+				};
+
+				return nextInputs;
+			}
+
+			nextInputs.first = {
+				...nextInputs.first,
+				error:
+					nextInputs.first.error?.kind === "relationship"
+						? null
+						: nextInputs.first.error,
+			};
+			nextInputs.last = {
+				...nextInputs.last,
+				error:
+					nextInputs.last.error?.kind === "relationship"
+						? null
+						: nextInputs.last.error,
+			};
+
+			return nextInputs;
+		});
+	};
+
+	const commitGearRatio = (field: GearRatioField, source: "blur" | "enter") => {
+		const currentInput = gearRatioInputs[field];
+
+		if (!currentInput.dirty) {
+			return;
+		}
+
+		const otherField = field === "first" ? "last" : "first";
+		const trimmedValue = currentInput.value.trim();
+		const currentValidation = validateGearRatio(trimmedValue);
+		let nextInputs: GearRatioInputs = {
+			...gearRatioInputs,
+			[field]: {
+				...currentInput,
+				value: trimmedValue,
+			},
+		};
+
+		if (!currentValidation.valid) {
+			nextInputs[field] = {
+				...nextInputs[field],
+				error: currentValidation.error,
+			};
+
+			if (gearRatioInputs[otherField].error?.kind === "relationship") {
+				nextInputs[otherField] = {
+					...gearRatioInputs[otherField],
+					error: null,
+				};
+			}
+
+			setGearRatioInputs(nextInputs);
+			return;
+		}
+
+		nextInputs[field] = {
+			...nextInputs[field],
+			error: null,
+			value: currentValidation.formatted,
+		};
+
+		if (source === "enter") {
+			setPendingSelectionField(field);
+		}
+
+		const otherValidation = validateGearRatio(
+			gearRatioInputs[otherField].value.trim(),
+		);
+
+		if (!otherValidation.valid) {
+			if (nextInputs[otherField].error?.kind === "relationship") {
+				nextInputs[otherField] = {
+					...nextInputs[otherField],
+					error: null,
+				};
+			}
+
+			setGearRatioInputs(nextInputs);
+			return;
+		}
+
+		const firstValue =
+			field === "first" ? currentValidation.value : otherValidation.value;
+		const lastValue =
+			field === "last" ? currentValidation.value : otherValidation.value;
+
+		if (firstValue < lastValue) {
+			nextInputs = {
+				first: {
+					...nextInputs.first,
+					error: relationshipErrors.first,
+				},
+				last: {
+					...nextInputs.last,
+					error: relationshipErrors.last,
+				},
+			};
+
+			setGearRatioInputs(nextInputs);
+			return;
+		}
+
+		nextInputs = {
+			first: {
+				...nextInputs.first,
+				error: null,
+			},
+			last: {
+				...nextInputs.last,
+				error: null,
+			},
+		};
+
+		setGearRatioInputs(nextInputs);
+		setCommittedGearRatios({
+			first: firstValue,
+			last: lastValue,
+		});
+	};
 
 	return (
 		<main className="min-h-svh p-6">
@@ -128,25 +453,71 @@ function App() {
 					<div className="space-y-2">
 						<Label htmlFor="first-gear-ratio">1단 기어비</Label>
 						<Input
+							aria-describedby={
+								gearRatioInputs.first.error
+									? "first-gear-ratio-error"
+									: undefined
+							}
+							aria-invalid={gearRatioInputs.first.error ? true : undefined}
 							id="first-gear-ratio"
 							inputMode="decimal"
 							placeholder="2.89"
+							ref={firstGearRatioRef}
 							type="text"
-							value={firstGearRatio}
-							onChange={(event) => setFirstGearRatio(event.target.value)}
+							value={gearRatioInputs.first.value}
+							onBlur={() => commitGearRatio("first", "blur")}
+							onChange={(event) =>
+								handleGearRatioChange("first", event.target.value)
+							}
+							onKeyDown={(event) => {
+								if (event.key === "Enter") {
+									event.preventDefault();
+									commitGearRatio("first", "enter");
+								}
+							}}
 						/>
+						{gearRatioInputs.first.error ? (
+							<p
+								id="first-gear-ratio-error"
+								className="text-sm text-destructive"
+							>
+								{gearRatioInputs.first.error.message}
+							</p>
+						) : null}
 					</div>
 
 					<div className="space-y-2">
 						<Label htmlFor="last-gear-ratio">마지막 단 기어비</Label>
 						<Input
+							aria-describedby={
+								gearRatioInputs.last.error ? "last-gear-ratio-error" : undefined
+							}
+							aria-invalid={gearRatioInputs.last.error ? true : undefined}
 							id="last-gear-ratio"
 							inputMode="decimal"
 							placeholder="0.78"
+							ref={lastGearRatioRef}
 							type="text"
-							value={lastGearRatio}
-							onChange={(event) => setLastGearRatio(event.target.value)}
+							value={gearRatioInputs.last.value}
+							onBlur={() => commitGearRatio("last", "blur")}
+							onChange={(event) =>
+								handleGearRatioChange("last", event.target.value)
+							}
+							onKeyDown={(event) => {
+								if (event.key === "Enter") {
+									event.preventDefault();
+									commitGearRatio("last", "enter");
+								}
+							}}
 						/>
+						{gearRatioInputs.last.error ? (
+							<p
+								id="last-gear-ratio-error"
+								className="text-sm text-destructive"
+							>
+								{gearRatioInputs.last.error.message}
+							</p>
+						) : null}
 					</div>
 
 					<div className="space-y-2">
