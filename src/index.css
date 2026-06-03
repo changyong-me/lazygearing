@@ -87,10 +87,10 @@
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
 
-	/* BMW M tricolor — custom (not part of shadcn standard tokens) */
-	--m-blue-light: oklch(0.503 0.142 250.053);
-	--m-blue-dark: oklch(0.538 0.18 258.297);
-	--m-red: oklch(0.588 0.221 29.82);
+	/* BMW M tricolor from official logo SVG; m-blue-dark overrides DESIGN.md (#1c69d4) */
+	--m-blue-light: oklch(0.503 0.142 250.053); /* #0066B1 */
+	--m-blue-dark: oklch(0.363 0.115 253.933); /* #003D78 */
+	--m-red: oklch(0.588 0.221 29.82); /* #E22718 */
 }
 
 .dark {

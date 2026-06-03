@@ -2,7 +2,6 @@ import type { KeyboardEvent } from "react";
 
 import {
 	Field,
-	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
@@ -57,7 +56,7 @@ export function CalculatorControls({
 		};
 
 	return (
-		<FieldGroup className="grid gap-4 md:grid-cols-2">
+		<FieldGroup>
 			<Field data-invalid={gearRatioInputs.first.error ? true : undefined}>
 				<FieldLabel htmlFor="first-gear-ratio">1단 기어비</FieldLabel>
 				<Input
@@ -104,7 +103,7 @@ export function CalculatorControls({
 				) : null}
 			</Field>
 
-			<Field className="[&>[data-slot=select-trigger]]:w-fit">
+			<Field className="[&>[data-slot=select-trigger]]:w-full">
 				<FieldLabel id="gear-count-label">기어 수</FieldLabel>
 				<Select
 					value={String(gearCount)}
@@ -126,8 +125,12 @@ export function CalculatorControls({
 			</Field>
 
 			<Field>
-				<FieldLabel>균일도</FieldLabel>
-				<FieldDescription>{uniformityPercent}%</FieldDescription>
+				<div className="flex items-baseline justify-between gap-2">
+					<FieldLabel>균일도</FieldLabel>
+					<span className="text-xs text-muted-foreground tabular-nums">
+						{uniformityPercent}%
+					</span>
+				</div>
 				<Slider
 					aria-label="균일도"
 					max={100}
@@ -140,9 +143,13 @@ export function CalculatorControls({
 				/>
 			</Field>
 
-			<Field className="md:col-span-2">
-				<FieldLabel>변속 RPM</FieldLabel>
-				<FieldDescription>{formatNumber(shiftRpm)}</FieldDescription>
+			<Field>
+				<div className="flex items-baseline justify-between gap-2">
+					<FieldLabel>변속 RPM</FieldLabel>
+					<span className="text-xs text-muted-foreground tabular-nums">
+						{formatNumber(shiftRpm)}
+					</span>
+				</div>
 				<Slider
 					aria-label="변속 RPM"
 					max={15000}
