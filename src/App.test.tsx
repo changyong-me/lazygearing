@@ -163,7 +163,7 @@ describe("App", () => {
 		);
 		expect(getNumberAttribute(firstSegment, "y2")).toBeCloseTo(redlineY);
 		expect(getNumberAttribute(secondSegment, "y1")).toBeCloseTo(
-			plotBottom - ((9000 * 1.88) / 2.89 / 10000) * plotHeight,
+			plotBottom - ((9000 * 2.01) / 2.89 / 10000) * plotHeight,
 		);
 		expect(getNumberAttribute(finalSegment, "x2")).toBeCloseTo(
 			plotLeft + plotWidth,
@@ -199,11 +199,11 @@ describe("App", () => {
 
 		const expectedRows = [
 			["1단", "2.89", "—"],
-			["2단", "1.88", "5,855"],
-			["3단", "1.36", "6,511"],
-			["4단", "1.07", "7,081"],
-			["5단", "0.89", "7,486"],
-			["6단", "0.78", "7,888"],
+			["2단", "2.01", "6,260"],
+			["3단", "1.48", "6,627"],
+			["4단", "1.15", "6,993"],
+			["5단", "0.93", "7,278"],
+			["6단", "0.78", "7,548"],
 		];
 
 		for (const row of expectedRows) {
@@ -237,7 +237,7 @@ describe("App", () => {
 		);
 		expect(screen.getByRole("row", { name: "1단 2.00 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.70 8,077" }),
+			screen.getByRole("row", { name: "6단 0.70 7,778" }),
 		).toBeInTheDocument();
 	});
 
@@ -325,7 +325,7 @@ describe("App", () => {
 		await user.tab();
 
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
 
 		await user.clear(topSpeedGearRatioInput);
@@ -336,7 +336,7 @@ describe("App", () => {
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
 	});
 
@@ -355,7 +355,7 @@ describe("App", () => {
 		const frozenRedlineY = getGraphRedlineY();
 
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -387,7 +387,7 @@ describe("App", () => {
 		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -407,7 +407,7 @@ describe("App", () => {
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,888" }),
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
 		expect(getGraphRedlineY()).toBeCloseTo(frozenRedlineY);
 
@@ -417,10 +417,10 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.26 6,540" }),
+			screen.getByRole("row", { name: "2단 1.32 6,851" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.70 8,333" }),
+			screen.getByRole("row", { name: "3단 0.70 7,955" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -448,10 +448,10 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.37 4,266" }),
+			screen.getByRole("row", { name: "2단 1.42 4,422" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.78 5,124" }),
+			screen.getByRole("row", { name: "3단 0.78 4,944" }),
 		).toBeInTheDocument();
 	});
 
@@ -473,10 +473,10 @@ describe("App", () => {
 
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(
-			screen.getByRole("row", { name: "2단 1.88 6,505" }),
+			screen.getByRole("row", { name: "2단 2.01 6,955" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 8,764" }),
+			screen.getByRole("row", { name: "6단 0.78 8,387" }),
 		).toBeInTheDocument();
 	});
 });

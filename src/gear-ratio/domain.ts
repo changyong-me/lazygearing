@@ -6,6 +6,7 @@ export const EMPTY_VALUE = "—";
 
 const MIN_GEAR_RATIO = 0.48;
 const MAX_GEAR_RATIO = 6;
+const MIN_HIGH_GEAR_DENSITY_Q = 0.7;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -170,7 +171,7 @@ export function calculateRows({
 		};
 	}
 
-	const q = 1 - highGearDensityPercent * 0.005;
+	const q = MIN_HIGH_GEAR_DENSITY_Q ** (highGearDensityPercent / 100);
 	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
 		const p =
 			q === 1
