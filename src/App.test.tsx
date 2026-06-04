@@ -103,20 +103,16 @@ describe("App", () => {
 		render(<App />);
 
 		const initialRedlineY = getGraphRedlineY();
-		const gearCountSelect = screen.getByRole("combobox", {
-			name: "사용 기어 수",
-		});
 		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
 		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
 
-		await user.click(gearCountSelect);
-		await user.click(screen.getByRole("option", { name: "3단" }));
+		await user.click(screen.getByRole("radio", { name: "3단" }));
 		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 
-		expect(gearCountSelect).toHaveTextContent("3단");
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
@@ -191,9 +187,7 @@ describe("App", () => {
 
 		expectSeparatedControlValue("고단 밀집도", "50%");
 		expectSeparatedControlValue("변속 RPM", "9,000");
-		expect(
-			screen.getByRole("combobox", { name: "사용 기어 수" }),
-		).toHaveTextContent("6단");
+		expect(screen.getByRole("radio", { name: "6단" })).toBeChecked();
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 
@@ -365,14 +359,10 @@ describe("App", () => {
 		await user.type(topSpeedGearRatioInput, "0.47");
 		await user.tab();
 
-		const gearCountSelect = screen.getByRole("combobox", {
-			name: "사용 기어 수",
-		});
 		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
 		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
 
-		await user.click(gearCountSelect);
-		await user.click(screen.getByRole("option", { name: "3단" }));
+		await user.click(screen.getByRole("radio", { name: "3단" }));
 		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
@@ -382,7 +372,7 @@ describe("App", () => {
 		expect(
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
-		expect(gearCountSelect).toHaveTextContent("3단");
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
@@ -437,14 +427,9 @@ describe("App", () => {
 		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
 		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
 
-		const gearCountSelect = screen.getByRole("combobox", {
-			name: "사용 기어 수",
-		});
+		await user.click(screen.getByRole("radio", { name: "3단" }));
 
-		await user.click(gearCountSelect);
-		await user.click(screen.getByRole("option", { name: "3단" }));
-
-		expect(gearCountSelect).toHaveTextContent("3단");
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(

@@ -7,15 +7,8 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
 import {
 	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
@@ -107,25 +100,26 @@ export function CalculatorControls({
 				) : null}
 			</Field>
 
-			<Field className="[&>[data-slot=select-trigger]]:w-full">
+			<Field>
 				<FieldLabel id="used-gear-count-label">사용 기어 수</FieldLabel>
-				<Select
+				<ToggleGroup
+					type="single"
+					variant="segmented"
+					aria-labelledby="used-gear-count-label"
+					className="grid w-full grid-cols-4"
 					value={String(usedGearCount)}
-					onValueChange={(value) => onUsedGearCountChange(Number(value))}
+					onValueChange={(value) => {
+						if (value) {
+							onUsedGearCountChange(Number(value));
+						}
+					}}
 				>
-					<SelectTrigger aria-labelledby="used-gear-count-label">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectGroup>
-							{USED_GEAR_COUNT_OPTIONS.map((option) => (
-								<SelectItem key={option} value={String(option)}>
-									{option}단
-								</SelectItem>
-							))}
-						</SelectGroup>
-					</SelectContent>
-				</Select>
+					{USED_GEAR_COUNT_OPTIONS.map((option) => (
+						<ToggleGroupItem key={option} value={String(option)}>
+							{option}단
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
 			</Field>
 
 			<Field>
