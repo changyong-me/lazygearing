@@ -23,7 +23,7 @@ export function useGearRatioInputs() {
 		(field: GearRatioField, value: string) => {
 			setGearRatioInputs((currentInputs) => {
 				const currentInput = currentInputs[field];
-				const otherField = field === "first" ? "last" : "first";
+				const otherField = field === "launch" ? "topSpeed" : "launch";
 				const nextInputs: GearRatioInputs = {
 					...currentInputs,
 					[field]: {
@@ -80,37 +80,39 @@ export function useGearRatioInputs() {
 					return nextInputs;
 				}
 
-				const firstValue =
-					field === "first" ? currentValidation.value : otherValidation.value;
-				const lastValue =
-					field === "last" ? currentValidation.value : otherValidation.value;
+				const launchValue =
+					field === "launch" ? currentValidation.value : otherValidation.value;
+				const topSpeedValue =
+					field === "topSpeed"
+						? currentValidation.value
+						: otherValidation.value;
 
-				if (firstValue < lastValue) {
-					nextInputs.first = {
-						...nextInputs.first,
-						error: relationshipErrors.first,
+				if (launchValue < topSpeedValue) {
+					nextInputs.launch = {
+						...nextInputs.launch,
+						error: relationshipErrors.launch,
 					};
-					nextInputs.last = {
-						...nextInputs.last,
-						error: relationshipErrors.last,
+					nextInputs.topSpeed = {
+						...nextInputs.topSpeed,
+						error: relationshipErrors.topSpeed,
 					};
 
 					return nextInputs;
 				}
 
-				nextInputs.first = {
-					...nextInputs.first,
+				nextInputs.launch = {
+					...nextInputs.launch,
 					error:
-						nextInputs.first.error?.kind === "relationship"
+						nextInputs.launch.error?.kind === "relationship"
 							? null
-							: nextInputs.first.error,
+							: nextInputs.launch.error,
 				};
-				nextInputs.last = {
-					...nextInputs.last,
+				nextInputs.topSpeed = {
+					...nextInputs.topSpeed,
 					error:
-						nextInputs.last.error?.kind === "relationship"
+						nextInputs.topSpeed.error?.kind === "relationship"
 							? null
-							: nextInputs.last.error,
+							: nextInputs.topSpeed.error,
 				};
 
 				return nextInputs;
@@ -127,7 +129,7 @@ export function useGearRatioInputs() {
 				return;
 			}
 
-			const otherField = field === "first" ? "last" : "first";
+			const otherField = field === "launch" ? "topSpeed" : "launch";
 			const trimmedValue = currentInput.value.trim();
 			const currentValidation = validateGearRatio(trimmedValue);
 			let nextInputs: GearRatioInputs = {
@@ -178,20 +180,20 @@ export function useGearRatioInputs() {
 				return;
 			}
 
-			const firstValue =
-				field === "first" ? currentValidation.value : otherValidation.value;
-			const lastValue =
-				field === "last" ? currentValidation.value : otherValidation.value;
+			const launchValue =
+				field === "launch" ? currentValidation.value : otherValidation.value;
+			const topSpeedValue =
+				field === "topSpeed" ? currentValidation.value : otherValidation.value;
 
-			if (firstValue < lastValue) {
+			if (launchValue < topSpeedValue) {
 				nextInputs = {
-					first: {
-						...nextInputs.first,
-						error: relationshipErrors.first,
+					launch: {
+						...nextInputs.launch,
+						error: relationshipErrors.launch,
 					},
-					last: {
-						...nextInputs.last,
-						error: relationshipErrors.last,
+					topSpeed: {
+						...nextInputs.topSpeed,
+						error: relationshipErrors.topSpeed,
 					},
 				};
 
@@ -201,12 +203,12 @@ export function useGearRatioInputs() {
 			}
 
 			nextInputs = {
-				first: {
-					...nextInputs.first,
+				launch: {
+					...nextInputs.launch,
 					error: null,
 				},
-				last: {
-					...nextInputs.last,
+				topSpeed: {
+					...nextInputs.topSpeed,
 					error: null,
 				},
 			};
@@ -214,8 +216,8 @@ export function useGearRatioInputs() {
 			setGearRatioInputs(nextInputs);
 			setHasCommittedGearRatioError(false);
 			setCommittedGearRatios({
-				first: firstValue,
-				last: lastValue,
+				launch: launchValue,
+				topSpeed: topSpeedValue,
 			});
 		},
 		[gearRatioInputs],

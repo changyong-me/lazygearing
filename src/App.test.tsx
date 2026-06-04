@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import App from "./App";
 
-function getFirstGearRatioInput() {
-	return screen.getByLabelText("1단 기어비") as HTMLInputElement;
+function getLaunchGearRatioInput() {
+	return screen.getByLabelText("런치 기어비") as HTMLInputElement;
 }
 
-function getLastGearRatioInput() {
-	return screen.getByLabelText("마지막 단 기어비") as HTMLInputElement;
+function getTopSpeedGearRatioInput() {
+	return screen.getByLabelText("탑 스피드 기어비") as HTMLInputElement;
 }
 
 function getGearRatioGraph() {
@@ -101,19 +101,21 @@ describe("App", () => {
 		render(<App />);
 
 		const initialRedlineY = getGraphRedlineY();
-		const gearCountSelect = screen.getByRole("combobox", { name: "기어 수" });
-		const uniformitySlider = screen.getByRole("slider", { name: "균일도" });
+		const gearCountSelect = screen.getByRole("combobox", {
+			name: "사용 기어 수",
+		});
+		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
 		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
 
 		await user.click(gearCountSelect);
 		await user.click(screen.getByRole("option", { name: "3단" }));
-		await user.click(uniformitySlider);
+		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 
 		expect(gearCountSelect).toHaveTextContent("3단");
-		expectSeparatedControlValue("균일도", "60%");
+		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 — —" })).toBeInTheDocument();
@@ -130,8 +132,8 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.type(screen.getByLabelText("1단 기어비"), "2.89");
-		await user.type(screen.getByLabelText("마지막 단 기어비"), "0.78");
+		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
+		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
 		await user.tab();
 
 		const graph = getGearRatioGraph();
@@ -178,8 +180,8 @@ describe("App", () => {
 			screen.getByRole("heading", { name: "LazyGearing" }),
 		).toBeInTheDocument();
 
-		await user.type(screen.getByLabelText("1단 기어비"), "2.89");
-		await user.type(screen.getByLabelText("마지막 단 기어비"), "0.78");
+		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
+		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
 
 		expect(
 			screen.queryByRole("row", { name: "1단 2.89 —" }),
@@ -187,11 +189,11 @@ describe("App", () => {
 
 		await user.tab();
 
-		expectSeparatedControlValue("균일도", "50%");
+		expectSeparatedControlValue("고단 밀집도", "50%");
 		expectSeparatedControlValue("변속 RPM", "9,000");
-		expect(screen.getByRole("combobox", { name: "기어 수" })).toHaveTextContent(
-			"6단",
-		);
+		expect(
+			screen.getByRole("combobox", { name: "사용 기어 수" }),
+		).toHaveTextContent("6단");
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 
@@ -218,20 +220,20 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
-		const lastGearRatioInput = getLastGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(firstGearRatioInput, "2");
+		await user.type(launchGearRatioInput, "2");
 		await user.tab();
 
-		expect(firstGearRatioInput).toHaveValue("2.00");
+		expect(launchGearRatioInput).toHaveValue("2.00");
 
-		await user.type(lastGearRatioInput, "0.7");
+		await user.type(topSpeedGearRatioInput, "0.7");
 		await user.keyboard("{Enter}");
 
-		expect(lastGearRatioInput).toHaveValue("0.70");
-		expect(lastGearRatioInput.selectionStart).toBe(
-			lastGearRatioInput.selectionEnd,
+		expect(topSpeedGearRatioInput).toHaveValue("0.70");
+		expect(topSpeedGearRatioInput.selectionStart).toBe(
+			topSpeedGearRatioInput.selectionEnd,
 		);
 		expect(screen.getByRole("row", { name: "1단 2.00 —" })).toBeInTheDocument();
 		expect(
@@ -240,8 +242,8 @@ describe("App", () => {
 	});
 
 	it.each([
-		["empty value", " ", "값을 입력하세요"],
-		["not a number", "abc", "숫자를 입력하세요"],
+		["empty value", " ", "올바른 숫자를 입력하세요"],
+		["not a number", "abc", "올바른 숫자를 입력하세요"],
 		["too many decimal places", "1.234", "소수점 둘째 자리까지 입력하세요"],
 		["out of range", "0.47", "0.48부터 6.00까지 입력하세요"],
 	])("shows the %s error on blur commit", async (_, value, message) => {
@@ -249,12 +251,12 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
 
-		await user.type(firstGearRatioInput, value);
+		await user.type(launchGearRatioInput, value);
 		await user.tab();
 
-		expect(firstGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
 		expect(screen.getByText(message)).toBeInTheDocument();
 	});
 
@@ -263,21 +265,21 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
-		const lastGearRatioInput = getLastGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(firstGearRatioInput, "0.78");
+		await user.type(launchGearRatioInput, "0.78");
 		await user.tab();
-		await user.type(lastGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "2.89");
 		await user.tab();
 
-		expect(firstGearRatioInput).toHaveAttribute("aria-invalid", "true");
-		expect(lastGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
 		expect(
-			screen.getByText("마지막 단 기어비 이상으로 입력하세요"),
+			screen.getByText("탑 스피드 기어비 이상을 입력하세요"),
 		).toBeInTheDocument();
 		expect(
-			screen.getByText("1단 기어비 이하로 입력하세요"),
+			screen.getByText("런치 기어비 이하를 입력하세요"),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByRole("row", { name: "1단 0.78 —" }),
@@ -289,24 +291,24 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
-		const lastGearRatioInput = getLastGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(firstGearRatioInput, "0.78");
+		await user.type(launchGearRatioInput, "0.78");
 		await user.tab();
-		await user.type(lastGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "2.89");
 		await user.tab();
 
-		await user.clear(firstGearRatioInput);
+		await user.clear(launchGearRatioInput);
 
-		expect(firstGearRatioInput).toHaveAttribute("aria-invalid", "true");
-		expect(lastGearRatioInput).not.toHaveAttribute("aria-invalid");
-		expect(screen.getByText("값을 입력하세요")).toBeInTheDocument();
+		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(topSpeedGearRatioInput).not.toHaveAttribute("aria-invalid");
+		expect(screen.getByText("올바른 숫자를 입력하세요")).toBeInTheDocument();
 		expect(
-			screen.queryByText("마지막 단 기어비 이상으로 입력하세요"),
+			screen.queryByText("탑 스피드 기어비 이상을 입력하세요"),
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByText("1단 기어비 이하로 입력하세요"),
+			screen.queryByText("런치 기어비 이하를 입력하세요"),
 		).not.toBeInTheDocument();
 	});
 
@@ -315,19 +317,19 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
-		const lastGearRatioInput = getLastGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(firstGearRatioInput, "2.89");
-		await user.type(lastGearRatioInput, "0.78");
+		await user.type(launchGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		expect(
 			screen.getByRole("row", { name: "6단 0.78 7,888" }),
 		).toBeInTheDocument();
 
-		await user.clear(lastGearRatioInput);
-		await user.type(lastGearRatioInput, "0.47");
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.47");
 		await user.tab();
 
 		expect(
@@ -343,11 +345,11 @@ describe("App", () => {
 
 		render(<App />);
 
-		const firstGearRatioInput = getFirstGearRatioInput();
-		const lastGearRatioInput = getLastGearRatioInput();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(firstGearRatioInput, "2.89");
-		await user.type(lastGearRatioInput, "0.78");
+		await user.type(launchGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		const frozenRedlineY = getGraphRedlineY();
@@ -359,27 +361,29 @@ describe("App", () => {
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
 		).toHaveLength(6);
 
-		await user.clear(lastGearRatioInput);
-		await user.type(lastGearRatioInput, "0.47");
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.47");
 		await user.tab();
 
-		const gearCountSelect = screen.getByRole("combobox", { name: "기어 수" });
-		const uniformitySlider = screen.getByRole("slider", { name: "균일도" });
+		const gearCountSelect = screen.getByRole("combobox", {
+			name: "사용 기어 수",
+		});
+		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
 		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
 
 		await user.click(gearCountSelect);
 		await user.click(screen.getByRole("option", { name: "3단" }));
-		await user.click(uniformitySlider);
+		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(60));
 
-		expect(lastGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
 		expect(
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
 		expect(gearCountSelect).toHaveTextContent("3단");
-		expectSeparatedControlValue("균일도", "60%");
+		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
@@ -398,8 +402,8 @@ describe("App", () => {
 			within(getGearRatioGraph()).queryByText("16"),
 		).not.toBeInTheDocument();
 
-		await user.clear(lastGearRatioInput);
-		await user.type(lastGearRatioInput, "0.70");
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.70");
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
@@ -409,14 +413,14 @@ describe("App", () => {
 
 		await user.tab();
 
-		expect(lastGearRatioInput).not.toHaveAttribute("aria-invalid");
+		expect(topSpeedGearRatioInput).not.toHaveAttribute("aria-invalid");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.31 6,799" }),
+			screen.getByRole("row", { name: "2단 1.26 6,540" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.70 8,015" }),
+			screen.getByRole("row", { name: "3단 0.70 8,333" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -430,10 +434,12 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.type(screen.getByLabelText("1단 기어비"), "2.89");
-		await user.type(screen.getByLabelText("마지막 단 기어비"), "0.78");
+		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
+		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
 
-		const gearCountSelect = screen.getByRole("combobox", { name: "기어 수" });
+		const gearCountSelect = screen.getByRole("combobox", {
+			name: "사용 기어 수",
+		});
 
 		await user.click(gearCountSelect);
 		await user.click(screen.getByRole("option", { name: "3단" }));
@@ -459,8 +465,8 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(screen.getAllByText("—")).toHaveLength(12);
 
-		await user.type(screen.getByLabelText("1단 기어비"), "2.89");
-		await user.type(screen.getByLabelText("마지막 단 기어비"), "0.78");
+		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
+		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
 
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));

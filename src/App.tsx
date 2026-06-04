@@ -7,9 +7,9 @@ import { MStripe } from "@/components/m-stripe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
 	calculateRows,
-	DEFAULT_GEAR_COUNT,
+	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
 	DEFAULT_SHIFT_RPM,
-	DEFAULT_UNIFORMITY_PERCENT,
+	DEFAULT_USED_GEAR_COUNT,
 	type GearCalculation,
 } from "@/gear-ratio/domain";
 import { useGearRatioInputs } from "@/hooks/use-gear-ratio-inputs";
@@ -20,9 +20,9 @@ type DisplayedCalculation = {
 };
 
 function App() {
-	const [gearCount, setGearCount] = useState(DEFAULT_GEAR_COUNT);
-	const [uniformityPercent, setUniformityPercent] = useState(
-		DEFAULT_UNIFORMITY_PERCENT,
+	const [usedGearCount, setUsedGearCount] = useState(DEFAULT_USED_GEAR_COUNT);
+	const [highGearDensityPercent, setHighGearDensity] = useState(
+		DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
 	);
 	const [shiftRpm, setShiftRpm] = useState(DEFAULT_SHIFT_RPM);
 	const [lastValidCalculation, setLastValidCalculation] =
@@ -38,13 +38,13 @@ function App() {
 	const calculation = useMemo(
 		() =>
 			calculateRows({
-				firstGearRatio: committedGearRatios?.first ?? null,
-				lastGearRatio: committedGearRatios?.last ?? null,
-				gearCount,
-				uniformityPercent,
+				launchGearRatio: committedGearRatios?.launch ?? null,
+				topSpeedGearRatio: committedGearRatios?.topSpeed ?? null,
+				usedGearCount,
+				highGearDensityPercent,
 				shiftRpm,
 			}),
-		[committedGearRatios, gearCount, uniformityPercent, shiftRpm],
+		[committedGearRatios, usedGearCount, highGearDensityPercent, shiftRpm],
 	);
 
 	useEffect(() => {
@@ -85,19 +85,19 @@ function App() {
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
 					<Card aria-labelledby="app-title">
 						<CardHeader>
-							<CardTitle>설정</CardTitle>
+							<CardTitle>입력</CardTitle>
 						</CardHeader>
 						<CardContent>
 							<CalculatorControls
-								gearCount={gearCount}
+								usedGearCount={usedGearCount}
 								gearRatioInputs={gearRatioInputs}
 								shiftRpm={shiftRpm}
-								uniformityPercent={uniformityPercent}
-								onGearCountChange={setGearCount}
+								highGearDensityPercent={highGearDensityPercent}
+								onUsedGearCountChange={setUsedGearCount}
 								onGearRatioChange={handleGearRatioChange}
 								onGearRatioCommit={commitGearRatio}
 								onShiftRpmChange={setShiftRpm}
-								onUniformityPercentChange={setUniformityPercent}
+								onHighGearDensityChange={setHighGearDensity}
 							/>
 						</CardContent>
 					</Card>

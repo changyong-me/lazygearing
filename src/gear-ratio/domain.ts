@@ -1,6 +1,6 @@
-export const GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
-export const DEFAULT_GEAR_COUNT = 6;
-export const DEFAULT_UNIFORMITY_PERCENT = 50;
+export const USED_GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
+export const DEFAULT_USED_GEAR_COUNT = 6;
+export const DEFAULT_HIGH_GEAR_DENSITY_PERCENT = 50;
 export const DEFAULT_SHIFT_RPM = 9000;
 export const EMPTY_VALUE = "—";
 
@@ -20,7 +20,7 @@ export type GearCalculation = {
 	roundedRatios: number[] | null;
 };
 
-export type GearRatioField = "first" | "last";
+export type GearRatioField = "launch" | "topSpeed";
 
 export type GearRatioError = {
 	kind: "individual" | "relationship";
@@ -36,8 +36,8 @@ export type GearRatioInput = {
 export type GearRatioInputs = Record<GearRatioField, GearRatioInput>;
 
 export type CommittedGearRatios = {
-	first: number;
-	last: number;
+	launch: number;
+	topSpeed: number;
 };
 
 type ValidGearRatio = {
@@ -55,12 +55,12 @@ type GearRatioValidation =
 	  } & ValidGearRatio);
 
 export const initialGearRatioInputs: GearRatioInputs = {
-	first: {
+	launch: {
 		dirty: false,
 		error: null,
 		value: "",
 	},
-	last: {
+	topSpeed: {
 		dirty: false,
 		error: null,
 		value: "",
@@ -68,13 +68,13 @@ export const initialGearRatioInputs: GearRatioInputs = {
 };
 
 export const relationshipErrors: Record<GearRatioField, GearRatioError> = {
-	first: {
+	launch: {
 		kind: "relationship",
-		message: "마지막 단 기어비 이상으로 입력하세요",
+		message: "탑 스피드 기어비 이상을 입력하세요",
 	},
-	last: {
+	topSpeed: {
 		kind: "relationship",
-		message: "1단 기어비 이하로 입력하세요",
+		message: "런치 기어비 이하를 입력하세요",
 	},
 };
 
@@ -93,7 +93,7 @@ export function validateGearRatio(value: string): GearRatioValidation {
 		return {
 			error: {
 				kind: "individual",
-				message: "값을 입력하세요",
+				message: "올바른 숫자를 입력하세요",
 			},
 			valid: false,
 		};
@@ -105,7 +105,7 @@ export function validateGearRatio(value: string): GearRatioValidation {
 		return {
 			error: {
 				kind: "individual",
-				message: "숫자를 입력하세요",
+				message: "올바른 숫자를 입력하세요",
 			},
 			valid: false,
 		};
@@ -142,8 +142,8 @@ function roundGearRatio(value: number) {
 	return Math.round(value * 100) / 100;
 }
 
-function buildEmptyRows(gearCount: number): GearRow[] {
-	return Array.from({ length: gearCount }, (_, index) => ({
+function buildEmptyRows(usedGearCount: number): GearRow[] {
+	return Array.from({ length: usedGearCount }, (_, index) => ({
 		gear: `${index + 1}단`,
 		ratio: EMPTY_VALUE,
 		shiftAfterRpm: EMPTY_VALUE,
@@ -151,32 +151,33 @@ function buildEmptyRows(gearCount: number): GearRow[] {
 }
 
 export function calculateRows({
-	firstGearRatio,
-	lastGearRatio,
-	gearCount,
-	uniformityPercent,
+	launchGearRatio,
+	topSpeedGearRatio,
+	usedGearCount,
+	highGearDensityPercent,
 	shiftRpm,
 }: {
-	firstGearRatio: number | null;
-	lastGearRatio: number | null;
-	gearCount: number;
-	uniformityPercent: number;
+	launchGearRatio: number | null;
+	topSpeedGearRatio: number | null;
+	usedGearCount: number;
+	highGearDensityPercent: number;
 	shiftRpm: number;
 }): GearCalculation {
-	if (firstGearRatio === null || lastGearRatio === null) {
+	if (launchGearRatio === null || topSpeedGearRatio === null) {
 		return {
 			roundedRatios: null,
-			rows: buildEmptyRows(gearCount),
+			rows: buildEmptyRows(usedGearCount),
 		};
 	}
 
-	const q = 0.5 + uniformityPercent * 0.005;
-	const roundedRatios = Array.from({ length: gearCount }, (_, index) => {
+	const q = 1 - highGearDensityPercent * 0.005;
+	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
 		const p =
 			q === 1
-				? index / (gearCount - 1)
-				: (1 - q ** index) / (1 - q ** (gearCount - 1));
-		const rawRatio = firstGearRatio * (lastGearRatio / firstGearRatio) ** p;
+				? index / (usedGearCount - 1)
+				: (1 - q ** index) / (1 - q ** (usedGearCount - 1));
+		const rawRatio =
+			launchGearRatio * (topSpeedGearRatio / launchGearRatio) ** p;
 
 		return roundGearRatio(rawRatio);
 	});
