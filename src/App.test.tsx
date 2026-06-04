@@ -73,7 +73,7 @@ describe("App", () => {
 
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(updatedY).toBeLessThan(initialY);
-		expect(updatedY).toBeCloseTo(24);
+		expect(updatedY).toBeCloseTo(46.91);
 		expect(updatedRedline).toHaveAttribute("stroke-width", "2");
 	});
 

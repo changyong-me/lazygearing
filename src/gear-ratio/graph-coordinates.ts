@@ -7,6 +7,9 @@ const PLOT_BOTTOM = 276;
 const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
 const RPM_GRID_LINE_COUNT = 8;
+const RPM_SCALE_INTERVAL = 1000;
+const REDLINE_MAX_SCALE_RATIO =
+	(RPM_GRID_LINE_COUNT - 0.5) / RPM_GRID_LINE_COUNT;
 
 export const graphDimensions = {
 	GRAPH_HEIGHT,
@@ -29,7 +32,10 @@ export type GearSegment = {
 };
 
 export function calculateMaxRpm(shiftRpm: number) {
-	return Math.ceil(shiftRpm / 2000) * 2000;
+	return (
+		Math.ceil(shiftRpm / REDLINE_MAX_SCALE_RATIO / RPM_SCALE_INTERVAL) *
+		RPM_SCALE_INTERVAL
+	);
 }
 
 export function getGraphY(rpm: number, maxRpm: number) {
@@ -41,7 +47,7 @@ function getGraphX(ratio: number, finalRatio: number) {
 }
 
 export function formatRpmScaleLabel(rpm: number) {
-	return String(rpm / 1000);
+	return String(Math.floor(rpm / RPM_SCALE_INTERVAL));
 }
 
 export function buildRpmGridLines(maxRpm: number) {
