@@ -106,7 +106,7 @@ function App() {
 						<CardHeader>
 							<CardTitle>결과</CardTitle>
 						</CardHeader>
-						<CardContent className="flex flex-col gap-8">
+						<CardContent className="flex flex-col gap-4">
 							<GearRatioGraph
 								gearRatios={displayedCalculation.calculation.roundedRatios}
 								shiftRpm={displayedCalculation.shiftRpm}

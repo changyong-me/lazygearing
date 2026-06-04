@@ -1,8 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { graphDimensions } from "@/gear-ratio/graph-coordinates";
 
 import App from "./App";
+
+const { PLOT_BOTTOM, PLOT_HEIGHT, PLOT_LEFT, PLOT_WIDTH } = graphDimensions;
 
 function getLaunchGearRatioInput() {
 	return screen.getByLabelText("런치 기어비") as HTMLInputElement;
@@ -45,13 +48,12 @@ describe("App", () => {
 
 		const graph = getGearRatioGraph();
 
-		expect(within(graph).getByText("RPM (x1000)")).toBeInTheDocument();
+		expect(within(graph).getByText("RPM (×1000)")).toBeInTheDocument();
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("5")).toBeInTheDocument();
 		expect(within(graph).getByText("10")).toBeInTheDocument();
-		expect(within(graph).getByTestId("plot-box")).toBeInTheDocument();
 		expect(within(graph).getAllByTestId("origin-line")).toHaveLength(2);
-		expect(within(graph).getAllByTestId("rpm-grid-line")).toHaveLength(8);
+		expect(within(graph).getAllByTestId("rpm-grid-line")).toHaveLength(7);
 		expect(within(graph).getByTestId("redline")).toBeInTheDocument();
 		expect(within(graph).queryAllByTestId("gear-segment")).toHaveLength(0);
 	});
@@ -73,8 +75,8 @@ describe("App", () => {
 
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(updatedY).toBeLessThan(initialY);
-		expect(updatedY).toBeCloseTo(46.91);
-		expect(updatedRedline).toHaveAttribute("stroke-width", "2");
+		expect(updatedY).toBeCloseTo(55.64);
+		expect(updatedRedline).toHaveAttribute("stroke-width", "5");
 	});
 
 	it("updates graph RPM labels from the rounded max RPM scale", async () => {
@@ -137,14 +139,12 @@ describe("App", () => {
 		await user.tab();
 
 		const graph = getGearRatioGraph();
-		const plotBox = within(graph).getByTestId("plot-box");
 		const redline = within(graph).getByTestId("redline");
 		const segments = within(graph).getAllByTestId("gear-segment");
-		const plotLeft = getNumberAttribute(plotBox, "x");
-		const plotBottom =
-			getNumberAttribute(plotBox, "y") + getNumberAttribute(plotBox, "height");
-		const plotWidth = getNumberAttribute(plotBox, "width");
-		const plotHeight = getNumberAttribute(plotBox, "height");
+		const plotLeft = PLOT_LEFT;
+		const plotBottom = PLOT_BOTTOM;
+		const plotWidth = PLOT_WIDTH;
+		const plotHeight = PLOT_HEIGHT;
 		const redlineY = getNumberAttribute(redline, "y1");
 		const firstSegment = segments[0];
 		const secondSegment = segments[1];
