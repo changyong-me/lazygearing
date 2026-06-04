@@ -25,9 +25,13 @@ export function GearRatioResultTable({ rows }: GearRatioResultTableProps) {
 			<TableBody>
 				{rows.map((row) => (
 					<TableRow key={row.gear}>
-						<TableCell>{row.gear}</TableCell>
-						<TableCell className="text-right">{row.ratio}</TableCell>
-						<TableCell className="text-right">{row.shiftAfterRpm}</TableCell>
+						<TableCell className="font-medium">{row.gear}</TableCell>
+						<TableCell className="text-right tabular-nums">
+							{row.ratio}
+						</TableCell>
+						<TableCell className="text-right tabular-nums">
+							{row.shiftAfterRpm}
+						</TableCell>
 					</TableRow>
 				))}
 			</TableBody>

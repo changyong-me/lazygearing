@@ -7,45 +7,38 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
 import {
+	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
 	DEFAULT_SHIFT_RPM,
-	DEFAULT_UNIFORMITY_PERCENT,
 	formatNumber,
-	GEAR_COUNT_OPTIONS,
+	USED_GEAR_COUNT_OPTIONS,
 } from "@/gear-ratio/domain";
 
 type CalculatorControlsProps = {
-	gearCount: number;
+	usedGearCount: number;
 	gearRatioInputs: GearRatioInputs;
 	shiftRpm: number;
-	uniformityPercent: number;
-	onGearCountChange: (gearCount: number) => void;
+	highGearDensityPercent: number;
+	onUsedGearCountChange: (usedGearCount: number) => void;
 	onGearRatioChange: (field: GearRatioField, value: string) => void;
 	onGearRatioCommit: (field: GearRatioField) => void;
 	onShiftRpmChange: (shiftRpm: number) => void;
-	onUniformityPercentChange: (uniformityPercent: number) => void;
+	onHighGearDensityChange: (highGearDensityPercent: number) => void;
 };
 
 export function CalculatorControls({
-	gearCount,
+	usedGearCount,
 	gearRatioInputs,
 	shiftRpm,
-	uniformityPercent,
-	onGearCountChange,
+	highGearDensityPercent,
+	onUsedGearCountChange,
 	onGearRatioChange,
 	onGearRatioCommit,
 	onShiftRpmChange,
-	onUniformityPercentChange,
+	onHighGearDensityChange,
 }: CalculatorControlsProps) {
 	const handleGearRatioKeyDown =
 		(field: GearRatioField) => (event: KeyboardEvent<HTMLInputElement>) => {
@@ -56,90 +49,107 @@ export function CalculatorControls({
 		};
 
 	return (
-		<FieldGroup className="grid gap-4 md:grid-cols-2">
-			<Field data-invalid={gearRatioInputs.first.error ? true : undefined}>
-				<FieldLabel htmlFor="first-gear-ratio">1단 기어비</FieldLabel>
+		<FieldGroup>
+			<Field data-invalid={gearRatioInputs.launch.error ? true : undefined}>
+				<FieldLabel htmlFor="launch-gear-ratio">런치 기어비</FieldLabel>
 				<Input
 					aria-describedby={
-						gearRatioInputs.first.error ? "first-gear-ratio-error" : undefined
+						gearRatioInputs.launch.error ? "launch-gear-ratio-error" : undefined
 					}
-					aria-invalid={gearRatioInputs.first.error ? true : undefined}
-					id="first-gear-ratio"
+					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
+					id="launch-gear-ratio"
 					inputMode="decimal"
 					placeholder="2.89"
 					type="text"
-					value={gearRatioInputs.first.value}
-					onBlur={() => onGearRatioCommit("first")}
-					onChange={(event) => onGearRatioChange("first", event.target.value)}
-					onKeyDown={handleGearRatioKeyDown("first")}
+					value={gearRatioInputs.launch.value}
+					onBlur={() => onGearRatioCommit("launch")}
+					onChange={(event) => onGearRatioChange("launch", event.target.value)}
+					onKeyDown={handleGearRatioKeyDown("launch")}
 				/>
-				{gearRatioInputs.first.error ? (
-					<FieldError id="first-gear-ratio-error">
-						{gearRatioInputs.first.error.message}
+				{gearRatioInputs.launch.error ? (
+					<FieldError id="launch-gear-ratio-error">
+						{gearRatioInputs.launch.error.message}
 					</FieldError>
 				) : null}
 			</Field>
 
-			<Field data-invalid={gearRatioInputs.last.error ? true : undefined}>
-				<FieldLabel htmlFor="last-gear-ratio">마지막 단 기어비</FieldLabel>
+			<Field data-invalid={gearRatioInputs.topSpeed.error ? true : undefined}>
+				<FieldLabel htmlFor="top-speed-gear-ratio">탑 스피드 기어비</FieldLabel>
 				<Input
 					aria-describedby={
-						gearRatioInputs.last.error ? "last-gear-ratio-error" : undefined
+						gearRatioInputs.topSpeed.error
+							? "top-speed-gear-ratio-error"
+							: undefined
 					}
-					aria-invalid={gearRatioInputs.last.error ? true : undefined}
-					id="last-gear-ratio"
+					aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
+					id="top-speed-gear-ratio"
 					inputMode="decimal"
 					placeholder="0.78"
 					type="text"
-					value={gearRatioInputs.last.value}
-					onBlur={() => onGearRatioCommit("last")}
-					onChange={(event) => onGearRatioChange("last", event.target.value)}
-					onKeyDown={handleGearRatioKeyDown("last")}
+					value={gearRatioInputs.topSpeed.value}
+					onBlur={() => onGearRatioCommit("topSpeed")}
+					onChange={(event) =>
+						onGearRatioChange("topSpeed", event.target.value)
+					}
+					onKeyDown={handleGearRatioKeyDown("topSpeed")}
 				/>
-				{gearRatioInputs.last.error ? (
-					<FieldError id="last-gear-ratio-error">
-						{gearRatioInputs.last.error.message}
+				{gearRatioInputs.topSpeed.error ? (
+					<FieldError id="top-speed-gear-ratio-error">
+						{gearRatioInputs.topSpeed.error.message}
 					</FieldError>
 				) : null}
 			</Field>
 
-			<Field className="[&>[data-slot=select-trigger]]:w-fit">
-				<FieldLabel id="gear-count-label">기어 수</FieldLabel>
-				<Select
-					value={String(gearCount)}
-					onValueChange={(value) => onGearCountChange(Number(value))}
+			<Field>
+				<FieldLabel id="used-gear-count-label">사용 기어 수</FieldLabel>
+				<ToggleGroup
+					type="single"
+					variant="segmented"
+					aria-labelledby="used-gear-count-label"
+					className="grid w-full grid-cols-4"
+					value={String(usedGearCount)}
+					onValueChange={(value) => {
+						if (value) {
+							onUsedGearCountChange(Number(value));
+						}
+					}}
 				>
-					<SelectTrigger aria-labelledby="gear-count-label">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectGroup>
-							{GEAR_COUNT_OPTIONS.map((option) => (
-								<SelectItem key={option} value={String(option)}>
-									{option}단
-								</SelectItem>
-							))}
-						</SelectGroup>
-					</SelectContent>
-				</Select>
+					{USED_GEAR_COUNT_OPTIONS.map((option) => (
+						<ToggleGroupItem key={option} value={String(option)}>
+							{option}단
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
 			</Field>
 
 			<Field>
-				<FieldLabel>균일도 {uniformityPercent}%</FieldLabel>
+				<div className="flex items-baseline justify-between gap-2">
+					<FieldLabel>고단 밀집도</FieldLabel>
+					<span className="text-xs text-muted-foreground tabular-nums">
+						{highGearDensityPercent}%
+					</span>
+				</div>
 				<Slider
-					aria-label="균일도"
+					aria-label="고단 밀집도"
 					max={100}
 					min={0}
 					step={1}
-					value={[uniformityPercent]}
+					value={[highGearDensityPercent]}
 					onValueChange={(value) =>
-						onUniformityPercentChange(value[0] ?? DEFAULT_UNIFORMITY_PERCENT)
+						onHighGearDensityChange(
+							value[0] ?? DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
+						)
 					}
 				/>
 			</Field>
 
-			<Field className="md:col-span-2">
-				<FieldLabel>변속 RPM {formatNumber(shiftRpm)}</FieldLabel>
+			<Field>
+				<div className="flex items-baseline justify-between gap-2">
+					<FieldLabel>변속 RPM</FieldLabel>
+					<span className="text-xs text-muted-foreground tabular-nums">
+						{formatNumber(shiftRpm)}
+					</span>
+				</div>
 				<Slider
 					aria-label="변속 RPM"
 					max={15000}

@@ -1,16 +1,27 @@
-const GRAPH_WIDTH = 500;
-const GRAPH_HEIGHT = 300;
-const PLOT_LEFT = 88;
-const PLOT_TOP = 24;
-const PLOT_RIGHT = 484;
-const PLOT_BOTTOM = 276;
-const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
-const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
+const PLOT_WIDTH = 800;
+const PLOT_HEIGHT = 480;
+const MARGIN = {
+	top: 12,
+	right: 12,
+	bottom: 12,
+	left: 64,
+};
+
+const PLOT_LEFT = MARGIN.left;
+const PLOT_TOP = MARGIN.top;
+const PLOT_RIGHT = MARGIN.left + PLOT_WIDTH;
+const PLOT_BOTTOM = MARGIN.top + PLOT_HEIGHT;
+const CANVAS_WIDTH = MARGIN.left + PLOT_WIDTH + MARGIN.right;
+const CANVAS_HEIGHT = MARGIN.top + PLOT_HEIGHT + MARGIN.bottom;
+
 const RPM_GRID_LINE_COUNT = 8;
+const RPM_SCALE_INTERVAL = 1000;
+const REDLINE_MAX_SCALE_RATIO =
+	(RPM_GRID_LINE_COUNT - 0.5) / RPM_GRID_LINE_COUNT;
 
 export const graphDimensions = {
-	GRAPH_HEIGHT,
-	GRAPH_WIDTH,
+	CANVAS_HEIGHT,
+	CANVAS_WIDTH,
 	PLOT_BOTTOM,
 	PLOT_HEIGHT,
 	PLOT_LEFT,
@@ -29,7 +40,10 @@ export type GearSegment = {
 };
 
 export function calculateMaxRpm(shiftRpm: number) {
-	return Math.ceil(shiftRpm / 2000) * 2000;
+	return (
+		Math.ceil(shiftRpm / REDLINE_MAX_SCALE_RATIO / RPM_SCALE_INTERVAL) *
+		RPM_SCALE_INTERVAL
+	);
 }
 
 export function getGraphY(rpm: number, maxRpm: number) {
@@ -41,14 +55,14 @@ function getGraphX(ratio: number, finalRatio: number) {
 }
 
 export function formatRpmScaleLabel(rpm: number) {
-	return String(rpm / 1000);
+	return String(Math.floor(rpm / RPM_SCALE_INTERVAL));
 }
 
 export function buildRpmGridLines(maxRpm: number) {
 	const gridInterval = maxRpm / RPM_GRID_LINE_COUNT;
 
 	return Array.from(
-		{ length: RPM_GRID_LINE_COUNT },
+		{ length: RPM_GRID_LINE_COUNT - 1 },
 		(_, index) => gridInterval * (index + 1),
 	);
 }
