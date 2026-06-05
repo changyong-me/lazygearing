@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { calculateRows, FAILURE_VALUE } from "@/gear-ratio/domain";
 import { graphDimensions } from "@/gear-ratio/graph-coordinates";
@@ -18,6 +18,18 @@ function getTopSpeedGearRatioInput() {
 
 function getGearRatioGraph() {
 	return screen.getByRole("img", { name: "기어비 그래프" });
+}
+
+async function replaceGearRatioInputValue(
+	user: UserEvent,
+	input: HTMLInputElement,
+	value: string,
+) {
+	await user.clear(input);
+
+	if (value.length > 0) {
+		await user.type(input, value);
+	}
 }
 
 function getNumberAttribute(element: Element, attributeName: string) {
@@ -48,9 +60,13 @@ describe("App", () => {
 		render(<App />);
 
 		const graph = getGearRatioGraph();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
-		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
+		expect(launchGearRatioInput).toHaveValue("2.89");
+		expect(launchGearRatioInput).not.toHaveAttribute("placeholder");
+		expect(topSpeedGearRatioInput).toHaveValue("0.78");
+		expect(topSpeedGearRatioInput).not.toHaveAttribute("placeholder");
 		expect(within(graph).getByText("RPM (×1000)")).toBeInTheDocument();
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("5")).toBeInTheDocument();
@@ -64,6 +80,30 @@ describe("App", () => {
 		expect(
 			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
+	});
+
+	it("does not select the full gear ratio value on focus or click", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		launchGearRatioInput.focus();
+		await Promise.resolve();
+
+		expect(launchGearRatioInput).toHaveFocus();
+		expect(launchGearRatioInput.selectionStart).toBe(
+			launchGearRatioInput.selectionEnd,
+		);
+
+		await user.click(topSpeedGearRatioInput);
+
+		expect(topSpeedGearRatioInput).toHaveFocus();
+		expect(topSpeedGearRatioInput.selectionStart).toBe(
+			topSpeedGearRatioInput.selectionEnd,
+		);
 	});
 
 	it("moves the graph redline when shift RPM changes", async () => {
@@ -142,8 +182,8 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
-		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "2.89");
+		await replaceGearRatioInputValue(user, getTopSpeedGearRatioInput(), "0.78");
 		await user.tab();
 
 		const graph = getGearRatioGraph();
@@ -216,7 +256,7 @@ describe("App", () => {
 		render(<App />);
 
 		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
-		await user.type(screen.getByLabelText("런치 기어비"), "6.00");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "6.00");
 		await user.tab();
 
 		expectSeparatedControlValue("첫 변속 낙폭", "30%");
@@ -234,7 +274,7 @@ describe("App", () => {
 
 		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 		await user.click(screen.getByRole("radio", { name: "10단" }));
-		await user.type(getLaunchGearRatioInput(), "0.48");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "0.48");
 		await user.tab();
 
 		const firstShiftDropSlider = screen.getByRole("slider", {
@@ -342,9 +382,9 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
 		await user.tab();
-		await user.type(topSpeedGearRatioInput, "6.00");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "6.00");
 		await user.tab();
 
 		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
@@ -383,9 +423,9 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(topSpeedGearRatioInput, "6.00");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "6.00");
 		await user.tab();
-		await user.type(launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
 		await user.tab();
 
 		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
@@ -410,8 +450,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2.89");
-		await user.type(topSpeedGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		expect(
@@ -452,7 +492,7 @@ describe("App", () => {
 		render(<App />);
 
 		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
-		await user.type(getLaunchGearRatioInput(), "6");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "6");
 		await user.tab();
 
 		expect(screen.getByRole("row", { name: "1단 6.00 —" })).toBeInTheDocument();
@@ -483,8 +523,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "3");
-		await user.type(topSpeedGearRatioInput, "1");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "3");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "1");
 		await user.tab();
 
 		expect(screen.getByRole("row", { name: "1단 3.00 —" })).toBeInTheDocument();
@@ -527,8 +567,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "3");
-		await user.type(topSpeedGearRatioInput, "1");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "3");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "1");
 		await user.tab();
 		await user.clear(topSpeedGearRatioInput);
 		await user.type(topSpeedGearRatioInput, "asdf");
@@ -568,8 +608,8 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.type(getLaunchGearRatioInput(), "2.89");
-		await user.type(getTopSpeedGearRatioInput(), "0.78");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "2.89");
+		await replaceGearRatioInputValue(user, getTopSpeedGearRatioInput(), "0.78");
 		await user.tab();
 		await user.click(screen.getByRole("radio", { name: "3단" }));
 		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
@@ -605,7 +645,7 @@ describe("App", () => {
 		render(<App />);
 
 		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
-		await user.type(getLaunchGearRatioInput(), "6.00");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "6.00");
 		await user.tab();
 
 		expect(
@@ -637,12 +677,12 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2");
 		await user.tab();
 
 		expect(launchGearRatioInput).toHaveValue("2.00");
 
-		await user.type(topSpeedGearRatioInput, "0.7");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "0.7");
 		await user.keyboard("{Enter}");
 
 		expect(topSpeedGearRatioInput).toHaveValue("0.70");
@@ -656,7 +696,7 @@ describe("App", () => {
 	});
 
 	it.each([
-		["empty value", " ", "올바른 숫자를 입력하세요"],
+		["empty value", "", "올바른 숫자를 입력하세요"],
 		["not a number", "abc", "올바른 숫자를 입력하세요"],
 		["too many decimal places", "1.234", "소수점 둘째 자리까지 입력하세요"],
 		["out of range", "0.47", "0.48부터 6.00까지 입력하세요"],
@@ -667,7 +707,7 @@ describe("App", () => {
 
 		const launchGearRatioInput = getLaunchGearRatioInput();
 
-		await user.type(launchGearRatioInput, value);
+		await replaceGearRatioInputValue(user, launchGearRatioInput, value);
 		await user.tab();
 
 		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
@@ -682,9 +722,9 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "0.78");
 		await user.tab();
-		await user.type(topSpeedGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "2.89");
 		await user.tab();
 
 		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
@@ -706,9 +746,9 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "0.78");
 		await user.tab();
-		await user.type(topSpeedGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "2.89");
 		await user.tab();
 
 		await user.clear(launchGearRatioInput);
@@ -732,8 +772,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2.89");
-		await user.type(topSpeedGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		expect(
@@ -760,8 +800,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2.89");
-		await user.type(topSpeedGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		const frozenRedlineY = getGraphRedlineY();
@@ -845,8 +885,8 @@ describe("App", () => {
 		const launchGearRatioInput = getLaunchGearRatioInput();
 		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		await user.type(launchGearRatioInput, "2.89");
-		await user.type(topSpeedGearRatioInput, "0.78");
+		await replaceGearRatioInputValue(user, launchGearRatioInput, "2.89");
+		await replaceGearRatioInputValue(user, topSpeedGearRatioInput, "0.78");
 		await user.tab();
 
 		expect(
@@ -884,8 +924,8 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
-		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
+		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "2.89");
+		await replaceGearRatioInputValue(user, getTopSpeedGearRatioInput(), "0.78");
 
 		await user.click(screen.getByRole("radio", { name: "3단" }));
 
