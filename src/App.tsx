@@ -6,7 +6,10 @@ import { GearRatioResultTable } from "@/components/gear-ratio-result-table";
 import { MStripe } from "@/components/m-stripe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+	type CalculationMethod,
 	calculateRows,
+	DEFAULT_CALCULATION_METHOD,
+	DEFAULT_FIRST_SHIFT_DROP_PERCENT,
 	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
 	DEFAULT_SHIFT_RPM,
 	DEFAULT_USED_GEAR_COUNT,
@@ -19,49 +22,107 @@ type DisplayedCalculation = {
 	shiftRpm: number;
 };
 
+type CalculationSnapshot = {
+	calculationMethod: CalculationMethod;
+	firstShiftDropPercent: number;
+	launchGearRatio: number;
+	topSpeedGearRatio: number | null;
+	usedGearCount: number;
+	highGearDensityPercent: number;
+	shiftRpm: number;
+};
+
 function App() {
+	const [calculationMethod, setCalculationMethod] = useState<CalculationMethod>(
+		DEFAULT_CALCULATION_METHOD,
+	);
 	const [usedGearCount, setUsedGearCount] = useState(DEFAULT_USED_GEAR_COUNT);
 	const [highGearDensityPercent, setHighGearDensity] = useState(
 		DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
+	);
+	const [firstShiftDropPercent, setFirstShiftDropPercent] = useState(
+		DEFAULT_FIRST_SHIFT_DROP_PERCENT,
 	);
 	const [shiftRpm, setShiftRpm] = useState(DEFAULT_SHIFT_RPM);
 	const [lastValidCalculation, setLastValidCalculation] =
 		useState<DisplayedCalculation | null>(null);
 	const {
 		commitGearRatio,
-		committedGearRatios,
 		gearRatioInputs,
 		hasCommittedGearRatioError,
 		handleGearRatioChange,
-	} = useGearRatioInputs();
+		successfulGearRatioSnapshot,
+	} = useGearRatioInputs(calculationMethod);
 
-	const calculation = useMemo(
-		() =>
-			calculateRows({
-				launchGearRatio: committedGearRatios?.launch ?? null,
-				topSpeedGearRatio: committedGearRatios?.topSpeed ?? null,
+	const calculationSnapshot = useMemo<CalculationSnapshot | null>(() => {
+		if (successfulGearRatioSnapshot === null) {
+			return null;
+		}
+
+		return {
+			...successfulGearRatioSnapshot,
+			firstShiftDropPercent,
+			usedGearCount,
+			highGearDensityPercent,
+			shiftRpm,
+		};
+	}, [
+		firstShiftDropPercent,
+		highGearDensityPercent,
+		shiftRpm,
+		successfulGearRatioSnapshot,
+		usedGearCount,
+	]);
+
+	const currentCalculation = useMemo<DisplayedCalculation>(() => {
+		const calculationInput =
+			calculationSnapshot ??
+			({
+				calculationMethod,
+				firstShiftDropPercent,
+				launchGearRatio: null,
+				topSpeedGearRatio: null,
 				usedGearCount,
 				highGearDensityPercent,
 				shiftRpm,
-			}),
-		[committedGearRatios, usedGearCount, highGearDensityPercent, shiftRpm],
-	);
+			} as const);
+
+		return {
+			calculation: calculateRows(calculationInput),
+			shiftRpm: calculationInput.shiftRpm,
+		};
+	}, [
+		calculationMethod,
+		calculationSnapshot,
+		firstShiftDropPercent,
+		usedGearCount,
+		highGearDensityPercent,
+		shiftRpm,
+	]);
+
+	const currentCalculationRows = currentCalculation.calculation.roundedRatios;
 
 	useEffect(() => {
-		if (hasCommittedGearRatioError || calculation.roundedRatios === null) {
+		if (
+			hasCommittedGearRatioError ||
+			calculationSnapshot === null ||
+			currentCalculationRows === null
+		) {
 			return;
 		}
 
-		setLastValidCalculation({
-			calculation,
-			shiftRpm,
-		});
-	}, [calculation, hasCommittedGearRatioError, shiftRpm]);
+		setLastValidCalculation(currentCalculation);
+	}, [
+		calculationSnapshot,
+		currentCalculation,
+		currentCalculationRows,
+		hasCommittedGearRatioError,
+	]);
 
 	const displayedCalculation =
 		hasCommittedGearRatioError && lastValidCalculation !== null
 			? lastValidCalculation
-			: { calculation, shiftRpm };
+			: currentCalculation;
 	const rows = displayedCalculation.calculation.rows;
 
 	return (
@@ -89,13 +150,17 @@ function App() {
 						</CardHeader>
 						<CardContent>
 							<CalculatorControls
+								calculationMethod={calculationMethod}
 								usedGearCount={usedGearCount}
 								gearRatioInputs={gearRatioInputs}
+								firstShiftDropPercent={firstShiftDropPercent}
 								shiftRpm={shiftRpm}
 								highGearDensityPercent={highGearDensityPercent}
+								onCalculationMethodChange={setCalculationMethod}
 								onUsedGearCountChange={setUsedGearCount}
 								onGearRatioChange={handleGearRatioChange}
 								onGearRatioCommit={commitGearRatio}
+								onFirstShiftDropChange={setFirstShiftDropPercent}
 								onShiftRpmChange={setShiftRpm}
 								onHighGearDensityChange={setHighGearDensity}
 							/>
