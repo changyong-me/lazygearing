@@ -26,8 +26,8 @@ const CALCULATION_METHOD_OPTIONS: {
 	label: string;
 	value: CalculationMethod;
 }[] = [
-	{ label: "Interpolation", value: "interpolation" },
-	{ label: "Sequential calculation", value: "sequential" },
+	{ label: "보간", value: "interpolation" },
+	{ label: "순차 계산", value: "sequential" },
 ];
 
 type CalculatorControlsProps = {
@@ -72,9 +72,7 @@ export function CalculatorControls({
 	return (
 		<FieldGroup>
 			<Field>
-				<FieldLabel id="calculation-method-label">
-					Calculation method
-				</FieldLabel>
+				<FieldLabel id="calculation-method-label">계산 방식</FieldLabel>
 				<ToggleGroup
 					type="single"
 					variant="segmented"
@@ -172,13 +170,13 @@ export function CalculatorControls({
 			) : (
 				<Field>
 					<div className="flex items-baseline justify-between gap-2">
-						<FieldLabel>First shift drop</FieldLabel>
+						<FieldLabel>첫 변속 낙폭</FieldLabel>
 						<span className="text-xs text-muted-foreground tabular-nums">
 							{firstShiftDropPercent}%
 						</span>
 					</div>
 					<Slider
-						aria-label="First shift drop"
+						aria-label="첫 변속 낙폭"
 						max={50}
 						min={10}
 						step={1}

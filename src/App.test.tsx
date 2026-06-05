@@ -215,13 +215,11 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 		await user.type(screen.getByLabelText("런치 기어비"), "6.00");
 		await user.tab();
 
-		expectSeparatedControlValue("First shift drop", "30%");
+		expectSeparatedControlValue("첫 변속 낙폭", "30%");
 		expect(screen.queryByLabelText("탑 스피드 기어비")).not.toBeInTheDocument();
 		expect(screen.getByRole("row", { name: "1단 6.00 —" })).toBeInTheDocument();
 		expect(
@@ -262,9 +260,7 @@ describe("App", () => {
 			screen.getByText("탑 스피드 기어비 이상을 입력하세요"),
 		).toBeInTheDocument();
 
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 
 		expect(
 			screen.queryByText("탑 스피드 기어비 이상을 입력하세요"),
@@ -274,7 +270,7 @@ describe("App", () => {
 			screen.getByRole("row", { name: "2단 0.55 6,346" }),
 		).toBeInTheDocument();
 
-		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+		await user.click(screen.getByRole("radio", { name: "보간" }));
 
 		expect(getLaunchGearRatioInput()).toHaveAttribute("aria-invalid", "true");
 		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
@@ -311,9 +307,7 @@ describe("App", () => {
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
 
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 
 		expect(
 			screen.queryByText("0.48부터 6.00까지 입력하세요"),
@@ -324,7 +318,7 @@ describe("App", () => {
 			screen.getByRole("row", { name: "2단 2.02 6,291" }),
 		).toBeInTheDocument();
 
-		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+		await user.click(screen.getByRole("radio", { name: "보간" }));
 
 		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
 		expect(
@@ -341,12 +335,10 @@ describe("App", () => {
 		await user.type(getTopSpeedGearRatioInput(), "0.78");
 		await user.tab();
 		await user.click(screen.getByRole("radio", { name: "3단" }));
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 
 		const firstShiftDropSlider = screen.getByRole("slider", {
-			name: "First shift drop",
+			name: "첫 변속 낙폭",
 		});
 
 		await user.click(firstShiftDropSlider);
@@ -354,22 +346,20 @@ describe("App", () => {
 
 		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
-		expectSeparatedControlValue("First shift drop", "35%");
+		expectSeparatedControlValue("첫 변속 낙폭", "35%");
 
-		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+		await user.click(screen.getByRole("radio", { name: "보간" }));
 
 		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
 		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
 
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 
 		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
 		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
 		expect(screen.queryByLabelText("탑 스피드 기어비")).not.toBeInTheDocument();
-		expectSeparatedControlValue("First shift drop", "35%");
+		expectSeparatedControlValue("첫 변속 낙폭", "35%");
 	});
 
 	it("changes sequential spacing after second gear when high-gear density changes", async () => {
@@ -377,9 +367,7 @@ describe("App", () => {
 
 		render(<App />);
 
-		await user.click(
-			screen.getByRole("radio", { name: "Sequential calculation" }),
-		);
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
 		await user.type(getLaunchGearRatioInput(), "6.00");
 		await user.tab();
 
