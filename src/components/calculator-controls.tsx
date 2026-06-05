@@ -17,9 +17,7 @@ import type {
 import {
 	DEFAULT_FIRST_SHIFT_DROP_PERCENT,
 	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
-	DEFAULT_LAUNCH_GEAR_RATIO,
 	DEFAULT_SHIFT_RPM,
-	DEFAULT_TOP_SPEED_GEAR_RATIO,
 	formatNumber,
 	USED_GEAR_COUNT_OPTIONS,
 } from "@/gear-ratio/domain";
@@ -140,7 +138,6 @@ export function CalculatorControls({
 					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
 					id="launch-gear-ratio"
 					inputMode="decimal"
-					placeholder={DEFAULT_LAUNCH_GEAR_RATIO}
 					type="text"
 					value={gearRatioInputs.launch.value}
 					onBlur={() => onGearRatioCommit("launch")}
@@ -168,7 +165,6 @@ export function CalculatorControls({
 						aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
 						id="top-speed-gear-ratio"
 						inputMode="decimal"
-						placeholder={DEFAULT_TOP_SPEED_GEAR_RATIO}
 						type="text"
 						value={gearRatioInputs.topSpeed.value}
 						onBlur={() => onGearRatioCommit("topSpeed")}

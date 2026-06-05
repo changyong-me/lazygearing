@@ -60,9 +60,13 @@ describe("App", () => {
 		render(<App />);
 
 		const graph = getGearRatioGraph();
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
 
-		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
-		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
+		expect(launchGearRatioInput).toHaveValue("2.89");
+		expect(launchGearRatioInput).not.toHaveAttribute("placeholder");
+		expect(topSpeedGearRatioInput).toHaveValue("0.78");
+		expect(topSpeedGearRatioInput).not.toHaveAttribute("placeholder");
 		expect(within(graph).getByText("RPM (×1000)")).toBeInTheDocument();
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("5")).toBeInTheDocument();
