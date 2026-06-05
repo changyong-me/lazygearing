@@ -7,6 +7,7 @@ export const DEFAULT_SHIFT_RPM = 9000;
 export const DEFAULT_LAUNCH_GEAR_RATIO = "2.89";
 export const DEFAULT_TOP_SPEED_GEAR_RATIO = "0.78";
 export const EMPTY_VALUE = "—";
+export const FAILURE_VALUE = "실패";
 
 const MIN_GEAR_RATIO = 0.48;
 const MAX_GEAR_RATIO = 6;
@@ -165,6 +166,27 @@ function buildEmptyRows(usedGearCount: number): GearRow[] {
 	}));
 }
 
+function buildFailedRows(usedGearCount: number): GearRow[] {
+	return Array.from({ length: usedGearCount }, (_, index) => ({
+		gear: `${index + 1}단`,
+		ratio: FAILURE_VALUE,
+		shiftAfterRpm: FAILURE_VALUE,
+	}));
+}
+
+function buildFailedCalculation(usedGearCount: number): GearCalculation {
+	return {
+		roundedRatios: null,
+		rows: buildFailedRows(usedGearCount),
+	};
+}
+
+function isValidGearRatioValue(value: number) {
+	return (
+		Number.isFinite(value) && value >= MIN_GEAR_RATIO && value <= MAX_GEAR_RATIO
+	);
+}
+
 function buildCalculationFromRatios(
 	roundedRatios: number[],
 	shiftRpm: number,
@@ -222,6 +244,10 @@ export function calculateRows({
 		}
 
 		const roundedRatios = ratios.map(roundGearRatio);
+
+		if (roundedRatios.some((ratio) => !isValidGearRatioValue(ratio))) {
+			return buildFailedCalculation(usedGearCount);
+		}
 
 		return buildCalculationFromRatios(roundedRatios, shiftRpm);
 	}
