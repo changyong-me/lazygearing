@@ -162,6 +162,15 @@ export function CalculatorControls({
 					{CALCULATION_METHOD_OPTIONS.map((option) => (
 						<ToggleGroupItem key={option.value} value={option.value}>
 							{option.label}
+							{/* Temporary badge while sequential mode is experimental */}
+							{option.value === "sequential" ? (
+								<span
+									aria-hidden
+									className="border border-current px-1 text-[9px] leading-[1.4] opacity-80"
+								>
+									실험적
+								</span>
+							) : null}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
