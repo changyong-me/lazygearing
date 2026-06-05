@@ -40,10 +40,17 @@ export type GearRatioInput = {
 
 export type GearRatioInputs = Record<GearRatioField, GearRatioInput>;
 
-export type CommittedGearRatios = {
-	launch: number | null;
-	topSpeed: number | null;
-};
+export type SuccessfulGearRatioSnapshot =
+	| {
+			calculationMethod: "interpolation";
+			launchGearRatio: number;
+			topSpeedGearRatio: number;
+	  }
+	| {
+			calculationMethod: "sequential";
+			launchGearRatio: number;
+			topSpeedGearRatio: null;
+	  };
 
 type ValidGearRatio = {
 	formatted: string;

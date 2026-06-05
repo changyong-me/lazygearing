@@ -353,6 +353,94 @@ describe("App", () => {
 		).toBeInTheDocument();
 	});
 
+	it("keeps the sequential calculation snapshot when returning to interpolation with an invalid visible top speed", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(launchGearRatioInput, "3");
+		await user.type(topSpeedGearRatioInput, "1");
+		await user.tab();
+
+		expect(screen.getByRole("row", { name: "1단 3.00 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "6단 1.00 7,759" }),
+		).toBeInTheDocument();
+
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "asdf");
+		await user.tab();
+		await user.clear(launchGearRatioInput);
+		await user.type(launchGearRatioInput, "2");
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
+
+		expect(screen.getByRole("row", { name: "1단 2.00 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 1.40 6,300" }),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: "보간" }));
+
+		expect(getTopSpeedGearRatioInput()).toHaveValue("asdf");
+		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByRole("row", { name: "2단 1.40 6,300" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("row", { name: "2단 1.65 7,425" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("row", { name: "6단 1.00 8,182" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("recalculates interpolation from the latest visible values after fixing top speed", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(launchGearRatioInput, "3");
+		await user.type(topSpeedGearRatioInput, "1");
+		await user.tab();
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "asdf");
+		await user.tab();
+		await user.clear(launchGearRatioInput);
+		await user.type(launchGearRatioInput, "2");
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
+		await user.click(screen.getByRole("radio", { name: "보간" }));
+
+		const invalidTopSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		expect(invalidTopSpeedGearRatioInput).toHaveValue("asdf");
+		expect(invalidTopSpeedGearRatioInput).toHaveAttribute(
+			"aria-invalid",
+			"true",
+		);
+
+		await user.clear(invalidTopSpeedGearRatioInput);
+		await user.type(invalidTopSpeedGearRatioInput, "1");
+		await user.tab();
+
+		expect(getLaunchGearRatioInput()).toHaveValue("2.00");
+		expect(getTopSpeedGearRatioInput()).toHaveValue("1.00");
+		expect(
+			screen.queryByRole("row", { name: "2단 1.40 6,300" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 1.65 7,425" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "6단 1.00 8,182" }),
+		).toBeInTheDocument();
+	});
+
 	it("preserves shared and mode-specific values across calculation mode switches", async () => {
 		const user = userEvent.setup();
 

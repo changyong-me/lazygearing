@@ -1,20 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
 	CalculationMethod,
-	CommittedGearRatios,
 	GearRatioField,
 	GearRatioInputs,
+	SuccessfulGearRatioSnapshot,
 } from "@/gear-ratio/domain";
 import {
 	initialGearRatioInputs,
 	relationshipErrors,
 	validateGearRatio,
 } from "@/gear-ratio/domain";
-
-const initialCommittedGearRatios: CommittedGearRatios = {
-	launch: null,
-	topSpeed: null,
-};
 
 type ValidatedActiveGearRatios = {
 	launch: {
@@ -178,16 +173,26 @@ function formatValidatedActiveInputs(
 	};
 }
 
-function commitValidatedActiveGearRatios(
-	currentGearRatios: CommittedGearRatios,
+function buildSuccessfulGearRatioSnapshot(
+	calculationMethod: CalculationMethod,
 	validatedGearRatios: ValidatedActiveGearRatios,
-): CommittedGearRatios {
+): SuccessfulGearRatioSnapshot | null {
+	if (calculationMethod === "sequential") {
+		return {
+			calculationMethod,
+			launchGearRatio: validatedGearRatios.launch.value,
+			topSpeedGearRatio: null,
+		};
+	}
+
+	if (!validatedGearRatios.topSpeed) {
+		return null;
+	}
+
 	return {
-		...currentGearRatios,
-		launch: validatedGearRatios.launch.value,
-		...(validatedGearRatios.topSpeed
-			? { topSpeed: validatedGearRatios.topSpeed.value }
-			: {}),
+		calculationMethod,
+		launchGearRatio: validatedGearRatios.launch.value,
+		topSpeedGearRatio: validatedGearRatios.topSpeed.value,
 	};
 }
 
@@ -195,8 +200,8 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 	const [gearRatioInputs, setGearRatioInputs] = useState<GearRatioInputs>(
 		initialGearRatioInputs,
 	);
-	const [committedGearRatios, setCommittedGearRatios] =
-		useState<CommittedGearRatios>(initialCommittedGearRatios);
+	const [successfulGearRatioSnapshot, setSuccessfulGearRatioSnapshot] =
+		useState<SuccessfulGearRatioSnapshot | null>(null);
 	const [hasCommittedGearRatioError, setHasCommittedGearRatioError] =
 		useState(false);
 	const previousCalculationMethodRef = useRef(calculationMethod);
@@ -228,8 +233,11 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 		setHasCommittedGearRatioError(hasBlockingError);
 
 		if (validatedGearRatios !== null) {
-			setCommittedGearRatios((currentGearRatios) =>
-				commitValidatedActiveGearRatios(currentGearRatios, validatedGearRatios),
+			setSuccessfulGearRatioSnapshot(
+				buildSuccessfulGearRatioSnapshot(
+					calculationMethod,
+					validatedGearRatios,
+				),
 			);
 		}
 	}, [calculationMethod, gearRatioInputs]);
@@ -363,17 +371,12 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 			setHasCommittedGearRatioError(hasBlockingError);
 
 			if (validatedGearRatios !== null) {
-				setCommittedGearRatios((currentGearRatios) =>
-					commitValidatedActiveGearRatios(
-						currentGearRatios,
+				setSuccessfulGearRatioSnapshot(
+					buildSuccessfulGearRatioSnapshot(
+						calculationMethod,
 						validatedGearRatios,
 					),
 				);
-			} else if (!hasBlockingError) {
-				setCommittedGearRatios((currentGearRatios) => ({
-					...currentGearRatios,
-					[field]: currentValidation.value,
-				}));
 			}
 		},
 		[calculationMethod, gearRatioInputs],
@@ -381,9 +384,9 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 
 	return {
 		commitGearRatio,
-		committedGearRatios,
 		gearRatioInputs,
 		hasCommittedGearRatioError,
 		handleGearRatioChange,
+		successfulGearRatioSnapshot,
 	};
 }
