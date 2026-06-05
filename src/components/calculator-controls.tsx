@@ -9,34 +9,55 @@ import {
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
+import type {
+	CalculationMethod,
+	GearRatioField,
+	GearRatioInputs,
+} from "@/gear-ratio/domain";
 import {
+	DEFAULT_FIRST_SHIFT_DROP_PERCENT,
 	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
 	DEFAULT_SHIFT_RPM,
 	formatNumber,
 	USED_GEAR_COUNT_OPTIONS,
 } from "@/gear-ratio/domain";
 
+const CALCULATION_METHOD_OPTIONS: {
+	label: string;
+	value: CalculationMethod;
+}[] = [
+	{ label: "Interpolation", value: "interpolation" },
+	{ label: "Sequential calculation", value: "sequential" },
+];
+
 type CalculatorControlsProps = {
+	calculationMethod: CalculationMethod;
 	usedGearCount: number;
 	gearRatioInputs: GearRatioInputs;
+	firstShiftDropPercent: number;
 	shiftRpm: number;
 	highGearDensityPercent: number;
+	onCalculationMethodChange: (calculationMethod: CalculationMethod) => void;
 	onUsedGearCountChange: (usedGearCount: number) => void;
 	onGearRatioChange: (field: GearRatioField, value: string) => void;
 	onGearRatioCommit: (field: GearRatioField) => void;
+	onFirstShiftDropChange: (firstShiftDropPercent: number) => void;
 	onShiftRpmChange: (shiftRpm: number) => void;
 	onHighGearDensityChange: (highGearDensityPercent: number) => void;
 };
 
 export function CalculatorControls({
+	calculationMethod,
 	usedGearCount,
 	gearRatioInputs,
+	firstShiftDropPercent,
 	shiftRpm,
 	highGearDensityPercent,
+	onCalculationMethodChange,
 	onUsedGearCountChange,
 	onGearRatioChange,
 	onGearRatioCommit,
+	onFirstShiftDropChange,
 	onShiftRpmChange,
 	onHighGearDensityChange,
 }: CalculatorControlsProps) {
@@ -50,54 +71,28 @@ export function CalculatorControls({
 
 	return (
 		<FieldGroup>
-			<Field data-invalid={gearRatioInputs.launch.error ? true : undefined}>
-				<FieldLabel htmlFor="launch-gear-ratio">런치 기어비</FieldLabel>
-				<Input
-					aria-describedby={
-						gearRatioInputs.launch.error ? "launch-gear-ratio-error" : undefined
-					}
-					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
-					id="launch-gear-ratio"
-					inputMode="decimal"
-					placeholder="2.89"
-					type="text"
-					value={gearRatioInputs.launch.value}
-					onBlur={() => onGearRatioCommit("launch")}
-					onChange={(event) => onGearRatioChange("launch", event.target.value)}
-					onKeyDown={handleGearRatioKeyDown("launch")}
-				/>
-				{gearRatioInputs.launch.error ? (
-					<FieldError id="launch-gear-ratio-error">
-						{gearRatioInputs.launch.error.message}
-					</FieldError>
-				) : null}
-			</Field>
-
-			<Field data-invalid={gearRatioInputs.topSpeed.error ? true : undefined}>
-				<FieldLabel htmlFor="top-speed-gear-ratio">탑 스피드 기어비</FieldLabel>
-				<Input
-					aria-describedby={
-						gearRatioInputs.topSpeed.error
-							? "top-speed-gear-ratio-error"
-							: undefined
-					}
-					aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
-					id="top-speed-gear-ratio"
-					inputMode="decimal"
-					placeholder="0.78"
-					type="text"
-					value={gearRatioInputs.topSpeed.value}
-					onBlur={() => onGearRatioCommit("topSpeed")}
-					onChange={(event) =>
-						onGearRatioChange("topSpeed", event.target.value)
-					}
-					onKeyDown={handleGearRatioKeyDown("topSpeed")}
-				/>
-				{gearRatioInputs.topSpeed.error ? (
-					<FieldError id="top-speed-gear-ratio-error">
-						{gearRatioInputs.topSpeed.error.message}
-					</FieldError>
-				) : null}
+			<Field>
+				<FieldLabel id="calculation-method-label">
+					Calculation method
+				</FieldLabel>
+				<ToggleGroup
+					type="single"
+					variant="segmented"
+					aria-labelledby="calculation-method-label"
+					className="grid w-full grid-cols-2"
+					value={calculationMethod}
+					onValueChange={(value) => {
+						if (value === "interpolation" || value === "sequential") {
+							onCalculationMethodChange(value);
+						}
+					}}
+				>
+					{CALCULATION_METHOD_OPTIONS.map((option) => (
+						<ToggleGroupItem key={option.value} value={option.value}>
+							{option.label}
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
 			</Field>
 
 			<Field>
@@ -121,6 +116,81 @@ export function CalculatorControls({
 					))}
 				</ToggleGroup>
 			</Field>
+
+			<Field data-invalid={gearRatioInputs.launch.error ? true : undefined}>
+				<FieldLabel htmlFor="launch-gear-ratio">런치 기어비</FieldLabel>
+				<Input
+					aria-describedby={
+						gearRatioInputs.launch.error ? "launch-gear-ratio-error" : undefined
+					}
+					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
+					id="launch-gear-ratio"
+					inputMode="decimal"
+					placeholder="2.89"
+					type="text"
+					value={gearRatioInputs.launch.value}
+					onBlur={() => onGearRatioCommit("launch")}
+					onChange={(event) => onGearRatioChange("launch", event.target.value)}
+					onKeyDown={handleGearRatioKeyDown("launch")}
+				/>
+				{gearRatioInputs.launch.error ? (
+					<FieldError id="launch-gear-ratio-error">
+						{gearRatioInputs.launch.error.message}
+					</FieldError>
+				) : null}
+			</Field>
+
+			{calculationMethod === "interpolation" ? (
+				<Field data-invalid={gearRatioInputs.topSpeed.error ? true : undefined}>
+					<FieldLabel htmlFor="top-speed-gear-ratio">
+						탑 스피드 기어비
+					</FieldLabel>
+					<Input
+						aria-describedby={
+							gearRatioInputs.topSpeed.error
+								? "top-speed-gear-ratio-error"
+								: undefined
+						}
+						aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
+						id="top-speed-gear-ratio"
+						inputMode="decimal"
+						placeholder="0.78"
+						type="text"
+						value={gearRatioInputs.topSpeed.value}
+						onBlur={() => onGearRatioCommit("topSpeed")}
+						onChange={(event) =>
+							onGearRatioChange("topSpeed", event.target.value)
+						}
+						onKeyDown={handleGearRatioKeyDown("topSpeed")}
+					/>
+					{gearRatioInputs.topSpeed.error ? (
+						<FieldError id="top-speed-gear-ratio-error">
+							{gearRatioInputs.topSpeed.error.message}
+						</FieldError>
+					) : null}
+				</Field>
+			) : (
+				<Field>
+					<div className="flex items-baseline justify-between gap-2">
+						<FieldLabel>First shift drop</FieldLabel>
+						<span className="text-xs text-muted-foreground tabular-nums">
+							{firstShiftDropPercent}%
+						</span>
+					</div>
+					<Slider
+						aria-label="First shift drop"
+						max={50}
+						min={10}
+						step={1}
+						value={[firstShiftDropPercent]}
+						onValueChange={(value) =>
+							onFirstShiftDropChange(
+								value[0] ?? DEFAULT_FIRST_SHIFT_DROP_PERCENT,
+							)
+						}
+					/>
+				</Field>
+			)}
 
 			<Field>
 				<div className="flex items-baseline justify-between gap-2">

@@ -1,6 +1,8 @@
 export const USED_GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
 export const DEFAULT_USED_GEAR_COUNT = 6;
 export const DEFAULT_HIGH_GEAR_DENSITY_PERCENT = 50;
+export const DEFAULT_CALCULATION_METHOD = "interpolation";
+export const DEFAULT_FIRST_SHIFT_DROP_PERCENT = 30;
 export const DEFAULT_SHIFT_RPM = 9000;
 export const EMPTY_VALUE = "—";
 
@@ -21,6 +23,8 @@ export type GearCalculation = {
 	roundedRatios: number[] | null;
 };
 
+export type CalculationMethod = "interpolation" | "sequential";
+
 export type GearRatioField = "launch" | "topSpeed";
 
 export type GearRatioError = {
@@ -37,8 +41,8 @@ export type GearRatioInput = {
 export type GearRatioInputs = Record<GearRatioField, GearRatioInput>;
 
 export type CommittedGearRatios = {
-	launch: number;
-	topSpeed: number;
+	launch: number | null;
+	topSpeed: number | null;
 };
 
 type ValidGearRatio = {
@@ -143,6 +147,10 @@ function roundGearRatio(value: number) {
 	return Math.round(value * 100) / 100;
 }
 
+function calculateHighGearDensityQ(highGearDensityPercent: number) {
+	return MIN_HIGH_GEAR_DENSITY_Q ** (highGearDensityPercent / 100);
+}
+
 function buildEmptyRows(usedGearCount: number): GearRow[] {
 	return Array.from({ length: usedGearCount }, (_, index) => ({
 		gear: `${index + 1}단`,
@@ -151,38 +159,10 @@ function buildEmptyRows(usedGearCount: number): GearRow[] {
 	}));
 }
 
-export function calculateRows({
-	launchGearRatio,
-	topSpeedGearRatio,
-	usedGearCount,
-	highGearDensityPercent,
-	shiftRpm,
-}: {
-	launchGearRatio: number | null;
-	topSpeedGearRatio: number | null;
-	usedGearCount: number;
-	highGearDensityPercent: number;
-	shiftRpm: number;
-}): GearCalculation {
-	if (launchGearRatio === null || topSpeedGearRatio === null) {
-		return {
-			roundedRatios: null,
-			rows: buildEmptyRows(usedGearCount),
-		};
-	}
-
-	const q = MIN_HIGH_GEAR_DENSITY_Q ** (highGearDensityPercent / 100);
-	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
-		const p =
-			q === 1
-				? index / (usedGearCount - 1)
-				: (1 - q ** index) / (1 - q ** (usedGearCount - 1));
-		const rawRatio =
-			launchGearRatio * (topSpeedGearRatio / launchGearRatio) ** p;
-
-		return roundGearRatio(rawRatio);
-	});
-
+function buildCalculationFromRatios(
+	roundedRatios: number[],
+	shiftRpm: number,
+): GearCalculation {
 	return {
 		roundedRatios,
 		rows: roundedRatios.map((ratio, index) => ({
@@ -196,4 +176,67 @@ export function calculateRows({
 						),
 		})),
 	};
+}
+
+export function calculateRows({
+	calculationMethod = DEFAULT_CALCULATION_METHOD,
+	firstShiftDropPercent = DEFAULT_FIRST_SHIFT_DROP_PERCENT,
+	launchGearRatio,
+	topSpeedGearRatio,
+	usedGearCount,
+	highGearDensityPercent,
+	shiftRpm,
+}: {
+	calculationMethod?: CalculationMethod;
+	firstShiftDropPercent?: number;
+	launchGearRatio: number | null;
+	topSpeedGearRatio: number | null;
+	usedGearCount: number;
+	highGearDensityPercent: number;
+	shiftRpm: number;
+}): GearCalculation {
+	if (launchGearRatio === null) {
+		return {
+			roundedRatios: null,
+			rows: buildEmptyRows(usedGearCount),
+		};
+	}
+
+	const q = calculateHighGearDensityQ(highGearDensityPercent);
+
+	if (calculationMethod === "sequential") {
+		const dropFactor = 1 - firstShiftDropPercent / 100;
+		const ratios = [launchGearRatio];
+
+		for (let index = 1; index < usedGearCount; index += 1) {
+			const previousRatio = ratios[index - 1] ?? launchGearRatio;
+			const rawRatio = previousRatio * dropFactor ** (q ** (index - 1));
+
+			ratios.push(rawRatio);
+		}
+
+		const roundedRatios = ratios.map(roundGearRatio);
+
+		return buildCalculationFromRatios(roundedRatios, shiftRpm);
+	}
+
+	if (topSpeedGearRatio === null) {
+		return {
+			roundedRatios: null,
+			rows: buildEmptyRows(usedGearCount),
+		};
+	}
+
+	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
+		const p =
+			q === 1
+				? index / (usedGearCount - 1)
+				: (1 - q ** index) / (1 - q ** (usedGearCount - 1));
+		const rawRatio =
+			launchGearRatio * (topSpeedGearRatio / launchGearRatio) ** p;
+
+		return roundGearRatio(rawRatio);
+	});
+
+	return buildCalculationFromRatios(roundedRatios, shiftRpm);
 }
