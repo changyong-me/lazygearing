@@ -44,11 +44,13 @@ function expectSeparatedControlValue(label: string, value: string) {
 }
 
 describe("App", () => {
-	it("renders the empty gear ratio graph with RPM scale elements", () => {
+	it("renders default gear ratio inputs with populated interpolation results", () => {
 		render(<App />);
 
 		const graph = getGearRatioGraph();
 
+		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
+		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
 		expect(within(graph).getByText("RPM (×1000)")).toBeInTheDocument();
 		expect(within(graph).getByText("0")).toBeInTheDocument();
 		expect(within(graph).getByText("5")).toBeInTheDocument();
@@ -56,7 +58,12 @@ describe("App", () => {
 		expect(within(graph).getAllByTestId("origin-line")).toHaveLength(2);
 		expect(within(graph).getAllByTestId("rpm-grid-line")).toHaveLength(7);
 		expect(within(graph).getByTestId("redline")).toBeInTheDocument();
-		expect(within(graph).queryAllByTestId("gear-segment")).toHaveLength(0);
+		expect(within(graph).getAllByTestId("gear-segment")).toHaveLength(6);
+		expect(screen.getAllByRole("row")).toHaveLength(7);
+		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+		).toBeInTheDocument();
 	});
 
 	it("moves the graph redline when shift RPM changes", async () => {
@@ -98,7 +105,7 @@ describe("App", () => {
 		expect(within(graph).getByText("16")).toBeInTheDocument();
 	});
 
-	it("updates safe controls in the initial empty state without calculating ratios", async () => {
+	it("updates controls from the initial default calculation", async () => {
 		const user = userEvent.setup();
 
 		render(<App />);
@@ -117,12 +124,16 @@ describe("App", () => {
 		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
-		expect(screen.getByRole("row", { name: "1단 — —" })).toBeInTheDocument();
-		expect(screen.getByRole("row", { name: "2단 — —" })).toBeInTheDocument();
-		expect(screen.getByRole("row", { name: "3단 — —" })).toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			within(getGearRatioGraph()).queryAllByTestId("gear-segment"),
-		).toHaveLength(0);
+			screen.getByRole("row", { name: "2단 1.40 4,844" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "3단 0.78 5,571" }),
+		).toBeInTheDocument();
+		expect(
+			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
+		).toHaveLength(3);
 		expect(getGraphRedlineY()).toBeLessThan(initialRedlineY);
 	});
 
@@ -168,23 +179,12 @@ describe("App", () => {
 		expect(getNumberAttribute(finalSegment, "y2")).toBeCloseTo(redlineY);
 	});
 
-	it("calculates the default six-speed table after committing valid gear ratios", async () => {
-		const user = userEvent.setup();
-
+	it("calculates the default six-speed table on first load", () => {
 		render(<App />);
 
 		expect(
 			screen.getByRole("heading", { name: "LazyGearing" }),
 		).toBeInTheDocument();
-
-		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
-		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
-
-		expect(
-			screen.queryByRole("row", { name: "1단 2.89 —" }),
-		).not.toBeInTheDocument();
-
-		await user.tab();
 
 		expectSeparatedControlValue("고단 밀집도", "50%");
 		expectSeparatedControlValue("변속 RPM", "9,000");
@@ -350,6 +350,35 @@ describe("App", () => {
 		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
 		expect(
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
+		).toBeInTheDocument();
+	});
+
+	it("recalculates interpolation from the visible top speed after returning from sequential", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
+		await user.type(getLaunchGearRatioInput(), "6");
+		await user.tab();
+
+		expect(screen.getByRole("row", { name: "1단 6.00 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 4.20 6,300" }),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: "보간" }));
+
+		expect(getLaunchGearRatioInput()).toHaveValue("6.00");
+		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
+		expect(
+			screen.queryByRole("row", { name: "2단 4.20 6,300" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 3.41 5,115" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 6,816" }),
 		).toBeInTheDocument();
 	});
 
@@ -573,9 +602,7 @@ describe("App", () => {
 		expect(
 			screen.getByText("런치 기어비 이하를 입력하세요"),
 		).toBeInTheDocument();
-		expect(
-			screen.queryByRole("row", { name: "1단 0.78 —" }),
-		).not.toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 0.78 —" })).toBeInTheDocument();
 	});
 
 	it("clears the paired relationship error when an errored field becomes individually invalid while editing", async () => {
@@ -780,7 +807,7 @@ describe("App", () => {
 		).toBeInTheDocument();
 	});
 
-	it("updates reflected RPM values and keeps placeholders without valid ratios", async () => {
+	it("updates reflected RPM values from default ratios", async () => {
 		const user = userEvent.setup();
 
 		render(<App />);
@@ -788,10 +815,7 @@ describe("App", () => {
 		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
-		expect(screen.getAllByText("—")).toHaveLength(12);
-
-		await user.type(screen.getByLabelText("런치 기어비"), "2.89");
-		await user.type(screen.getByLabelText("탑 스피드 기어비"), "0.78");
+		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));

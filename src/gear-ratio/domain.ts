@@ -4,6 +4,8 @@ export const DEFAULT_HIGH_GEAR_DENSITY_PERCENT = 50;
 export const DEFAULT_CALCULATION_METHOD = "interpolation";
 export const DEFAULT_FIRST_SHIFT_DROP_PERCENT = 30;
 export const DEFAULT_SHIFT_RPM = 9000;
+export const DEFAULT_LAUNCH_GEAR_RATIO = "2.89";
+export const DEFAULT_TOP_SPEED_GEAR_RATIO = "0.78";
 export const EMPTY_VALUE = "—";
 
 const MIN_GEAR_RATIO = 0.48;
@@ -33,7 +35,6 @@ export type GearRatioError = {
 };
 
 export type GearRatioInput = {
-	dirty: boolean;
 	error: GearRatioError | null;
 	value: string;
 };
@@ -68,14 +69,12 @@ type GearRatioValidation =
 
 export const initialGearRatioInputs: GearRatioInputs = {
 	launch: {
-		dirty: false,
 		error: null,
-		value: "",
+		value: DEFAULT_LAUNCH_GEAR_RATIO,
 	},
 	topSpeed: {
-		dirty: false,
 		error: null,
-		value: "",
+		value: DEFAULT_TOP_SPEED_GEAR_RATIO,
 	},
 };
 

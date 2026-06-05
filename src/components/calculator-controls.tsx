@@ -1,4 +1,10 @@
-import type { KeyboardEvent } from "react";
+import {
+	type ChangeEvent,
+	type FocusEvent,
+	type KeyboardEvent,
+	useLayoutEffect,
+	useRef,
+} from "react";
 
 import {
 	Field,
@@ -17,7 +23,9 @@ import type {
 import {
 	DEFAULT_FIRST_SHIFT_DROP_PERCENT,
 	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
+	DEFAULT_LAUNCH_GEAR_RATIO,
 	DEFAULT_SHIFT_RPM,
+	DEFAULT_TOP_SPEED_GEAR_RATIO,
 	formatNumber,
 	USED_GEAR_COUNT_OPTIONS,
 } from "@/gear-ratio/domain";
@@ -29,6 +37,11 @@ const CALCULATION_METHOD_OPTIONS: {
 	{ label: "보간", value: "interpolation" },
 	{ label: "순차 계산", value: "sequential" },
 ];
+
+const DEFAULT_GEAR_RATIO_VALUES: Record<GearRatioField, string> = {
+	launch: DEFAULT_LAUNCH_GEAR_RATIO,
+	topSpeed: DEFAULT_TOP_SPEED_GEAR_RATIO,
+};
 
 type CalculatorControlsProps = {
 	calculationMethod: CalculationMethod;
@@ -61,12 +74,73 @@ export function CalculatorControls({
 	onShiftRpmChange,
 	onHighGearDensityChange,
 }: CalculatorControlsProps) {
+	const focusedGearRatioFieldsRef = useRef(new Set<GearRatioField>());
+	const editedGearRatioFieldsRef = useRef(new Set<GearRatioField>());
+	const pendingSelectGearRatioFieldRef = useRef<GearRatioField | null>(null);
+	const gearRatioInputRefs = useRef<
+		Record<GearRatioField, HTMLInputElement | null>
+	>({
+		launch: null,
+		topSpeed: null,
+	});
+
+	useLayoutEffect(() => {
+		const field = pendingSelectGearRatioFieldRef.current;
+
+		if (field === null) {
+			return;
+		}
+
+		const input = gearRatioInputRefs.current[field];
+
+		if (input !== null && document.activeElement === input) {
+			input.select();
+		}
+
+		pendingSelectGearRatioFieldRef.current = null;
+	});
+
 	const handleGearRatioKeyDown =
 		(field: GearRatioField) => (event: KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
 				onGearRatioCommit(field);
 			}
+		};
+
+	const handleGearRatioFocus =
+		(field: GearRatioField) => (event: FocusEvent<HTMLInputElement>) => {
+			if (focusedGearRatioFieldsRef.current.has(field)) {
+				return;
+			}
+
+			focusedGearRatioFieldsRef.current.add(field);
+			pendingSelectGearRatioFieldRef.current = field;
+			const input = event.currentTarget;
+
+			queueMicrotask(() => {
+				if (document.activeElement === input) {
+					input.select();
+				}
+			});
+		};
+
+	const handleGearRatioInputChange =
+		(field: GearRatioField) => (event: ChangeEvent<HTMLInputElement>) => {
+			const defaultValue = DEFAULT_GEAR_RATIO_VALUES[field];
+			const currentValue = gearRatioInputs[field].value;
+			const eventValue = event.target.value;
+			const value =
+				!editedGearRatioFieldsRef.current.has(field) &&
+				currentValue === defaultValue &&
+				eventValue.startsWith(defaultValue) &&
+				eventValue.length > defaultValue.length
+					? eventValue.slice(defaultValue.length)
+					: eventValue;
+
+			editedGearRatioFieldsRef.current.add(field);
+			pendingSelectGearRatioFieldRef.current = null;
+			onGearRatioChange(field, value);
 		};
 
 	return (
@@ -124,11 +198,15 @@ export function CalculatorControls({
 					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
 					id="launch-gear-ratio"
 					inputMode="decimal"
-					placeholder="2.89"
+					placeholder={DEFAULT_LAUNCH_GEAR_RATIO}
+					ref={(input) => {
+						gearRatioInputRefs.current.launch = input;
+					}}
 					type="text"
 					value={gearRatioInputs.launch.value}
 					onBlur={() => onGearRatioCommit("launch")}
-					onChange={(event) => onGearRatioChange("launch", event.target.value)}
+					onChange={handleGearRatioInputChange("launch")}
+					onFocus={handleGearRatioFocus("launch")}
 					onKeyDown={handleGearRatioKeyDown("launch")}
 				/>
 				{gearRatioInputs.launch.error ? (
@@ -152,13 +230,15 @@ export function CalculatorControls({
 						aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
 						id="top-speed-gear-ratio"
 						inputMode="decimal"
-						placeholder="0.78"
+						placeholder={DEFAULT_TOP_SPEED_GEAR_RATIO}
+						ref={(input) => {
+							gearRatioInputRefs.current.topSpeed = input;
+						}}
 						type="text"
 						value={gearRatioInputs.topSpeed.value}
 						onBlur={() => onGearRatioCommit("topSpeed")}
-						onChange={(event) =>
-							onGearRatioChange("topSpeed", event.target.value)
-						}
+						onChange={handleGearRatioInputChange("topSpeed")}
+						onFocus={handleGearRatioFocus("topSpeed")}
 						onKeyDown={handleGearRatioKeyDown("topSpeed")}
 					/>
 					{gearRatioInputs.topSpeed.error ? (

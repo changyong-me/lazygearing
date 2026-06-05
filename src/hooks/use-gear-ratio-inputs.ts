@@ -41,18 +41,11 @@ function clearRelationshipErrors(inputs: GearRatioInputs): GearRatioInputs {
 	};
 }
 
-function validateTouchedIndividualErrors(
-	inputs: GearRatioInputs,
-): GearRatioInputs {
+function validateIndividualErrors(inputs: GearRatioInputs): GearRatioInputs {
 	let nextInputs = inputs;
 
 	for (const field of ["launch", "topSpeed"] as const) {
 		const input = nextInputs[field];
-
-		if (!input.dirty && input.error === null) {
-			continue;
-		}
-
 		const validation = validateGearRatio(input.value.trim());
 
 		nextInputs = {
@@ -71,9 +64,7 @@ function validateForCalculationMethod(
 	inputs: GearRatioInputs,
 	calculationMethod: CalculationMethod,
 ): GearRatioInputs {
-	let nextInputs = validateTouchedIndividualErrors(
-		clearRelationshipErrors(inputs),
-	);
+	let nextInputs = validateIndividualErrors(clearRelationshipErrors(inputs));
 
 	if (calculationMethod === "sequential") {
 		return nextInputs;
@@ -201,7 +192,19 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 		initialGearRatioInputs,
 	);
 	const [successfulGearRatioSnapshot, setSuccessfulGearRatioSnapshot] =
-		useState<SuccessfulGearRatioSnapshot | null>(null);
+		useState<SuccessfulGearRatioSnapshot | null>(() => {
+			const validatedGearRatios = getValidatedActiveGearRatios(
+				initialGearRatioInputs,
+				calculationMethod,
+			);
+
+			return validatedGearRatios === null
+				? null
+				: buildSuccessfulGearRatioSnapshot(
+						calculationMethod,
+						validatedGearRatios,
+					);
+		});
 	const [hasCommittedGearRatioError, setHasCommittedGearRatioError] =
 		useState(false);
 	const previousCalculationMethodRef = useRef(calculationMethod);
@@ -251,7 +254,6 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 					...currentInputs,
 					[field]: {
 						...currentInput,
-						dirty: true,
 						value,
 					},
 				};
@@ -295,11 +297,6 @@ export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 	const commitGearRatio = useCallback(
 		(field: GearRatioField) => {
 			const currentInput = gearRatioInputs[field];
-
-			if (!currentInput.dirty) {
-				return;
-			}
-
 			const otherField = field === "launch" ? "topSpeed" : "launch";
 			const trimmedValue = currentInput.value.trim();
 			const currentValidation = validateGearRatio(trimmedValue);
