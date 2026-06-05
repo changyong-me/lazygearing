@@ -282,6 +282,33 @@ describe("App", () => {
 		).toBeInTheDocument();
 	});
 
+	it("uses the current launch value after a top-speed-first relationship error switches to sequential", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(topSpeedGearRatioInput, "2.89");
+		await user.tab();
+		await user.type(launchGearRatioInput, "0.78");
+		await user.tab();
+
+		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
+
+		await user.click(screen.getByRole("radio", { name: "순차 계산" }));
+
+		expect(
+			screen.queryByText("탑 스피드 기어비 이상을 입력하세요"),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 0.78 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 0.55 6,346" }),
+		).toBeInTheDocument();
+	});
+
 	it("ignores hidden top speed errors in sequential mode and revalidates them when switching back", async () => {
 		const user = userEvent.setup();
 
@@ -600,6 +627,48 @@ describe("App", () => {
 		).toHaveLength(3);
 		expect(within(getGearRatioGraph()).getByText("8")).toBeInTheDocument();
 		expect(within(getGearRatioGraph()).getByText("16")).toBeInTheDocument();
+	});
+
+	it("recalculates from both latest visible gear ratios after recovering from a committed error", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(launchGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "0.78");
+		await user.tab();
+
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+		).toBeInTheDocument();
+
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.47");
+		await user.tab();
+
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+		).toBeInTheDocument();
+
+		await user.clear(launchGearRatioInput);
+		await user.type(launchGearRatioInput, "3.50");
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.70");
+		await user.tab();
+
+		expect(launchGearRatioInput).not.toHaveAttribute("aria-invalid");
+		expect(topSpeedGearRatioInput).not.toHaveAttribute("aria-invalid");
+		expect(screen.getByRole("row", { name: "1단 3.50 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 2.24 5,760" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "6단 0.70 7,241" }),
+		).toBeInTheDocument();
 	});
 
 	it("updates the row count when the gear count changes", async () => {
