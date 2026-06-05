@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type {
+	CalculationMethod,
 	CommittedGearRatios,
 	GearRatioField,
 	GearRatioInputs,
@@ -10,14 +11,126 @@ import {
 	validateGearRatio,
 } from "@/gear-ratio/domain";
 
-export function useGearRatioInputs() {
+const initialCommittedGearRatios: CommittedGearRatios = {
+	launch: null,
+	topSpeed: null,
+};
+
+function clearRelationshipErrors(inputs: GearRatioInputs): GearRatioInputs {
+	return {
+		launch: {
+			...inputs.launch,
+			error:
+				inputs.launch.error?.kind === "relationship"
+					? null
+					: inputs.launch.error,
+		},
+		topSpeed: {
+			...inputs.topSpeed,
+			error:
+				inputs.topSpeed.error?.kind === "relationship"
+					? null
+					: inputs.topSpeed.error,
+		},
+	};
+}
+
+function validateTouchedIndividualErrors(
+	inputs: GearRatioInputs,
+): GearRatioInputs {
+	let nextInputs = inputs;
+
+	for (const field of ["launch", "topSpeed"] as const) {
+		const input = nextInputs[field];
+
+		if (!input.dirty && input.error === null) {
+			continue;
+		}
+
+		const validation = validateGearRatio(input.value.trim());
+
+		nextInputs = {
+			...nextInputs,
+			[field]: {
+				...input,
+				error: validation.valid ? null : validation.error,
+			},
+		};
+	}
+
+	return nextInputs;
+}
+
+function validateForCalculationMethod(
+	inputs: GearRatioInputs,
+	calculationMethod: CalculationMethod,
+): GearRatioInputs {
+	let nextInputs = validateTouchedIndividualErrors(
+		clearRelationshipErrors(inputs),
+	);
+
+	if (calculationMethod === "sequential") {
+		return nextInputs;
+	}
+
+	const launchValidation = validateGearRatio(nextInputs.launch.value.trim());
+	const topSpeedValidation = validateGearRatio(
+		nextInputs.topSpeed.value.trim(),
+	);
+
+	if (!launchValidation.valid || !topSpeedValidation.valid) {
+		return nextInputs;
+	}
+
+	if (launchValidation.value < topSpeedValidation.value) {
+		nextInputs = {
+			launch: {
+				...nextInputs.launch,
+				error: relationshipErrors.launch,
+			},
+			topSpeed: {
+				...nextInputs.topSpeed,
+				error: relationshipErrors.topSpeed,
+			},
+		};
+	}
+
+	return nextInputs;
+}
+
+function blocksActiveCalculation(
+	inputs: GearRatioInputs,
+	calculationMethod: CalculationMethod,
+) {
+	return (
+		inputs.launch.error !== null ||
+		(calculationMethod === "interpolation" && inputs.topSpeed.error !== null)
+	);
+}
+
+export function useGearRatioInputs(calculationMethod: CalculationMethod) {
 	const [gearRatioInputs, setGearRatioInputs] = useState<GearRatioInputs>(
 		initialGearRatioInputs,
 	);
 	const [committedGearRatios, setCommittedGearRatios] =
-		useState<CommittedGearRatios | null>(null);
+		useState<CommittedGearRatios>(initialCommittedGearRatios);
 	const [hasCommittedGearRatioError, setHasCommittedGearRatioError] =
 		useState(false);
+
+	useEffect(() => {
+		setGearRatioInputs((currentInputs) => {
+			const nextInputs = validateForCalculationMethod(
+				currentInputs,
+				calculationMethod,
+			);
+
+			setHasCommittedGearRatioError(
+				blocksActiveCalculation(nextInputs, calculationMethod),
+			);
+
+			return nextInputs;
+		});
+	}, [calculationMethod]);
 
 	const handleGearRatioChange = useCallback(
 		(field: GearRatioField, value: string) => {
@@ -58,67 +171,15 @@ export function useGearRatioInputs() {
 					return nextInputs;
 				}
 
-				if (currentInput.error.kind !== "relationship") {
-					nextInputs[field] = {
-						...nextInputs[field],
-						error: null,
-					};
-
-					return nextInputs;
-				}
-
-				const otherValidation = validateGearRatio(
-					currentInputs[otherField].value.trim(),
-				);
-
-				if (!otherValidation.valid) {
-					nextInputs[field] = {
-						...nextInputs[field],
-						error: null,
-					};
-
-					return nextInputs;
-				}
-
-				const launchValue =
-					field === "launch" ? currentValidation.value : otherValidation.value;
-				const topSpeedValue =
-					field === "topSpeed"
-						? currentValidation.value
-						: otherValidation.value;
-
-				if (launchValue < topSpeedValue) {
-					nextInputs.launch = {
-						...nextInputs.launch,
-						error: relationshipErrors.launch,
-					};
-					nextInputs.topSpeed = {
-						...nextInputs.topSpeed,
-						error: relationshipErrors.topSpeed,
-					};
-
-					return nextInputs;
-				}
-
-				nextInputs.launch = {
-					...nextInputs.launch,
-					error:
-						nextInputs.launch.error?.kind === "relationship"
-							? null
-							: nextInputs.launch.error,
-				};
-				nextInputs.topSpeed = {
-					...nextInputs.topSpeed,
-					error:
-						nextInputs.topSpeed.error?.kind === "relationship"
-							? null
-							: nextInputs.topSpeed.error,
+				nextInputs[field] = {
+					...nextInputs[field],
+					error: null,
 				};
 
-				return nextInputs;
+				return validateForCalculationMethod(nextInputs, calculationMethod);
 			});
 		},
-		[],
+		[calculationMethod],
 	);
 
 	const commitGearRatio = useCallback(
@@ -154,7 +215,9 @@ export function useGearRatioInputs() {
 				}
 
 				setGearRatioInputs(nextInputs);
-				setHasCommittedGearRatioError(true);
+				setHasCommittedGearRatioError(
+					field === "launch" || calculationMethod === "interpolation",
+				);
 				return;
 			}
 
@@ -168,59 +231,33 @@ export function useGearRatioInputs() {
 				gearRatioInputs[otherField].value.trim(),
 			);
 
-			if (!otherValidation.valid) {
-				if (nextInputs[otherField].error?.kind === "relationship") {
-					nextInputs[otherField] = {
-						...nextInputs[otherField],
-						error: null,
-					};
-				}
-
-				setGearRatioInputs(nextInputs);
-				return;
-			}
-
-			const launchValue =
-				field === "launch" ? currentValidation.value : otherValidation.value;
-			const topSpeedValue =
-				field === "topSpeed" ? currentValidation.value : otherValidation.value;
-
-			if (launchValue < topSpeedValue) {
-				nextInputs = {
-					launch: {
-						...nextInputs.launch,
-						error: relationshipErrors.launch,
-					},
-					topSpeed: {
-						...nextInputs.topSpeed,
-						error: relationshipErrors.topSpeed,
-					},
+			if (
+				!otherValidation.valid &&
+				nextInputs[otherField].error?.kind === "relationship"
+			) {
+				nextInputs[otherField] = {
+					...nextInputs[otherField],
+					error: null,
 				};
-
-				setGearRatioInputs(nextInputs);
-				setHasCommittedGearRatioError(true);
-				return;
 			}
 
-			nextInputs = {
-				launch: {
-					...nextInputs.launch,
-					error: null,
-				},
-				topSpeed: {
-					...nextInputs.topSpeed,
-					error: null,
-				},
-			};
+			nextInputs = validateForCalculationMethod(nextInputs, calculationMethod);
+			const hasBlockingError = blocksActiveCalculation(
+				nextInputs,
+				calculationMethod,
+			);
 
 			setGearRatioInputs(nextInputs);
-			setHasCommittedGearRatioError(false);
-			setCommittedGearRatios({
-				launch: launchValue,
-				topSpeed: topSpeedValue,
-			});
+			setHasCommittedGearRatioError(hasBlockingError);
+
+			if (!hasBlockingError) {
+				setCommittedGearRatios((currentGearRatios) => ({
+					...currentGearRatios,
+					[field]: currentValidation.value,
+				}));
+			}
 		},
-		[gearRatioInputs],
+		[calculationMethod, gearRatioInputs],
 	);
 
 	return {

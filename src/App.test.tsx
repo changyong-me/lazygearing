@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { calculateRows } from "@/gear-ratio/domain";
 import { graphDimensions } from "@/gear-ratio/graph-coordinates";
 
 import App from "./App";
@@ -207,6 +208,200 @@ describe("App", () => {
 				}),
 			).toBeInTheDocument();
 		}
+	});
+
+	it("calculates sequential ratios from launch gear ratio and first shift drop", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+		await user.type(screen.getByLabelText("런치 기어비"), "6.00");
+		await user.tab();
+
+		expectSeparatedControlValue("First shift drop", "30%");
+		expect(screen.queryByLabelText("탑 스피드 기어비")).not.toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 6.00 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 4.20 6,300" }),
+		).toBeInTheDocument();
+	});
+
+	it("calculates the first sequential shift as the configured drop", () => {
+		const calculation = calculateRows({
+			calculationMethod: "sequential",
+			firstShiftDropPercent: 30,
+			launchGearRatio: 10000,
+			topSpeedGearRatio: null,
+			usedGearCount: 3,
+			highGearDensityPercent: 50,
+			shiftRpm: 10000,
+		});
+
+		expect(calculation.roundedRatios?.[1]).toBe(7000);
+	});
+
+	it("switches from interpolation relationship errors to sequential results and back", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(launchGearRatioInput, "0.78");
+		await user.tab();
+		await user.type(topSpeedGearRatioInput, "2.89");
+		await user.tab();
+
+		expect(launchGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("탑 스피드 기어비 이상을 입력하세요"),
+		).toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+
+		expect(
+			screen.queryByText("탑 스피드 기어비 이상을 입력하세요"),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 0.78 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 0.55 6,346" }),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+
+		expect(getLaunchGearRatioInput()).toHaveAttribute("aria-invalid", "true");
+		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("탑 스피드 기어비 이상을 입력하세요"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText("런치 기어비 이하를 입력하세요"),
+		).toBeInTheDocument();
+	});
+
+	it("ignores hidden top speed errors in sequential mode and revalidates them when switching back", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const launchGearRatioInput = getLaunchGearRatioInput();
+		const topSpeedGearRatioInput = getTopSpeedGearRatioInput();
+
+		await user.type(launchGearRatioInput, "2.89");
+		await user.type(topSpeedGearRatioInput, "0.78");
+		await user.tab();
+
+		expect(
+			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+		).toBeInTheDocument();
+
+		await user.clear(topSpeedGearRatioInput);
+		await user.type(topSpeedGearRatioInput, "0.47");
+		await user.tab();
+
+		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("0.48부터 6.00까지 입력하세요"),
+		).toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+
+		expect(
+			screen.queryByText("0.48부터 6.00까지 입력하세요"),
+		).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("탑 스피드 기어비")).not.toBeInTheDocument();
+		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "2단 2.02 6,291" }),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+
+		expect(getTopSpeedGearRatioInput()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("0.48부터 6.00까지 입력하세요"),
+		).toBeInTheDocument();
+	});
+
+	it("preserves shared and mode-specific values across calculation mode switches", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		await user.type(getLaunchGearRatioInput(), "2.89");
+		await user.type(getTopSpeedGearRatioInput(), "0.78");
+		await user.tab();
+		await user.click(screen.getByRole("radio", { name: "3단" }));
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+
+		const firstShiftDropSlider = screen.getByRole("slider", {
+			name: "First shift drop",
+		});
+
+		await user.click(firstShiftDropSlider);
+		await user.keyboard("{ArrowRight}".repeat(5));
+
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
+		expectSeparatedControlValue("First shift drop", "35%");
+
+		await user.click(screen.getByRole("radio", { name: "Interpolation" }));
+
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
+		expect(getTopSpeedGearRatioInput()).toHaveValue("0.78");
+
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+
+		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(getLaunchGearRatioInput()).toHaveValue("2.89");
+		expect(screen.queryByLabelText("탑 스피드 기어비")).not.toBeInTheDocument();
+		expectSeparatedControlValue("First shift drop", "35%");
+	});
+
+	it("changes sequential spacing after second gear when high-gear density changes", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		await user.click(
+			screen.getByRole("radio", { name: "Sequential calculation" }),
+		);
+		await user.type(getLaunchGearRatioInput(), "6.00");
+		await user.tab();
+
+		expect(
+			screen.getByRole("row", { name: "2단 4.20 6,300" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "3단 3.12 6,686" }),
+		).toBeInTheDocument();
+
+		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
+
+		await user.click(densitySlider);
+		await user.keyboard("{ArrowRight}".repeat(50));
+
+		expectSeparatedControlValue("고단 밀집도", "100%");
+		expect(
+			screen.getByRole("row", { name: "2단 4.20 6,300" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("row", { name: "3단 3.27 7,007" }),
+		).toBeInTheDocument();
 	});
 
 	it("formats committed ratios without selecting text after Enter", async () => {
