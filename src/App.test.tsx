@@ -20,6 +20,10 @@ function getGearRatioGraph() {
 	return screen.getByRole("img", { name: "기어비 그래프" });
 }
 
+function getMingyuMemoInput() {
+	return screen.getByLabelText("민규 전용 메모") as HTMLInputElement;
+}
+
 async function replaceGearRatioInputValue(
 	user: UserEvent,
 	input: HTMLInputElement,
@@ -80,6 +84,42 @@ describe("App", () => {
 		expect(
 			screen.getByRole("row", { name: "6단 0.78 7,548" }),
 		).toBeInTheDocument();
+	});
+
+	it("keeps memo text separate from graph and table calculations", async () => {
+		const user = userEvent.setup();
+
+		render(<App />);
+
+		const memoInput = getMingyuMemoInput();
+		const graph = getGearRatioGraph();
+		const initialRows = screen
+			.getAllByRole("row")
+			.map((row) => row.textContent);
+		const initialSegments = within(graph)
+			.getAllByTestId("gear-segment")
+			.map((segment) =>
+				["x1", "y1", "x2", "y2"].map((name) => segment.getAttribute(name)),
+			);
+		const initialRedlineY = getGraphRedlineY();
+
+		expect(memoInput).toHaveValue("");
+		expect(memoInput).not.toHaveAttribute("placeholder");
+
+		await user.type(memoInput, "민규 테스트");
+
+		expect(memoInput).toHaveValue("민규 테스트");
+		expect(screen.getAllByRole("row").map((row) => row.textContent)).toEqual(
+			initialRows,
+		);
+		expect(
+			within(getGearRatioGraph())
+				.getAllByTestId("gear-segment")
+				.map((segment) =>
+					["x1", "y1", "x2", "y2"].map((name) => segment.getAttribute(name)),
+				),
+		).toEqual(initialSegments);
+		expect(getGraphRedlineY()).toBeCloseTo(initialRedlineY);
 	});
 
 	it("does not select the full gear ratio value on focus or click", async () => {
