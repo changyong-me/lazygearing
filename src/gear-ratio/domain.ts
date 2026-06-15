@@ -160,6 +160,7 @@ function buildCalculationFromRatios(
 ): GearCalculation {
 	return {
 		roundedRatios,
+		// Display rows and shift RPM derive from canonical two-decimal ratios.
 		rows: roundedRatios.map((ratio, index) => ({
 			gear: `${index + 1}단`,
 			ratio: ratio.toFixed(2),
@@ -202,6 +203,7 @@ export function calculateRows({
 		};
 	}
 
+	// Raw interpolated ratios stop here; calculations use two-decimal game values.
 	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
 		const p =
 			q === 1

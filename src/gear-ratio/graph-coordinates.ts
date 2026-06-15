@@ -82,6 +82,7 @@ export function buildGearSegments({
 		return [];
 	}
 
+	// Graph geometry uses canonical two-decimal ratios to match calculations.
 	return gearRatios.map((ratio, index) => {
 		const x2 = getGraphX(ratio, finalRatio);
 

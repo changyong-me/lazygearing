@@ -71,6 +71,7 @@ function validateGearRatioInputs(inputs: GearRatioInputs): GearRatioInputs {
 		return nextInputs;
 	}
 
+	// Gear-ratio comparisons use the game's two-decimal canonical values.
 	if (launchValidation.value < topSpeedValidation.value) {
 		nextInputs = {
 			launch: {
@@ -102,10 +103,12 @@ function getValidatedActiveGearRatios(
 
 	const topSpeedValidation = validateGearRatio(inputs.topSpeed.value.trim());
 
-	if (
-		!topSpeedValidation.valid ||
-		launchValidation.value < topSpeedValidation.value
-	) {
+	if (!topSpeedValidation.valid) {
+		return null;
+	}
+
+	// Active snapshots only accept the game's two-decimal canonical values.
+	if (launchValidation.value < topSpeedValidation.value) {
 		return null;
 	}
 
