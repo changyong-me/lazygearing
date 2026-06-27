@@ -8,7 +8,8 @@ export const EMPTY_VALUE = "—";
 
 const MIN_GEAR_RATIO = 0.48;
 const MAX_GEAR_RATIO = 6;
-const MIN_HIGH_GEAR_DENSITY_Q = 0.7;
+const ALPHA_LINEAR_EPSILON = 1e-10;
+const CURVATURE_BISECTION_ITERATIONS = 80;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -142,8 +143,128 @@ function roundGearRatio(value: number) {
 	return Math.round(value * 100) / 100;
 }
 
-function calculateHighGearDensityQ(highGearDensityPercent: number) {
-	return MIN_HIGH_GEAR_DENSITY_Q ** (highGearDensityPercent / 100);
+function isAlphaNearLinear(alpha: number) {
+	return Math.abs(alpha - 1) < ALPHA_LINEAR_EPSILON;
+}
+
+function calculatePhi({
+	alpha,
+	gearIndex,
+	usedGearCount,
+}: {
+	alpha: number;
+	gearIndex: number;
+	usedGearCount: number;
+}) {
+	const finalGearIndex = usedGearCount - 1;
+
+	if (isAlphaNearLinear(alpha)) {
+		return gearIndex / finalGearIndex;
+	}
+
+	return (alpha ** gearIndex - 1) / (alpha ** finalGearIndex - 1);
+}
+
+function calculateSignedRmsCurvature(alpha: number, usedGearCount: number) {
+	if (isAlphaNearLinear(alpha)) {
+		return 0;
+	}
+
+	let squaredCurvatureSum = 0;
+	let signedCurvatureSum = 0;
+
+	for (let gearIndex = 1; gearIndex < usedGearCount - 1; gearIndex++) {
+		const curvature =
+			calculatePhi({
+				alpha,
+				gearIndex: gearIndex + 1,
+				usedGearCount,
+			}) -
+			2 *
+				calculatePhi({
+					alpha,
+					gearIndex,
+					usedGearCount,
+				}) +
+			calculatePhi({
+				alpha,
+				gearIndex: gearIndex - 1,
+				usedGearCount,
+			});
+
+		squaredCurvatureSum += curvature ** 2;
+		signedCurvatureSum += curvature;
+	}
+
+	const rmsCurvature = Math.sqrt(squaredCurvatureSum / (usedGearCount - 1));
+
+	return -Math.sign(signedCurvatureSum) * rmsCurvature;
+}
+
+function solveAlphaForCurvature({
+	lowerAlpha,
+	targetCurvature,
+	upperAlpha,
+	usedGearCount,
+}: {
+	lowerAlpha: number;
+	targetCurvature: number;
+	upperAlpha: number;
+	usedGearCount: number;
+}) {
+	let lower = lowerAlpha;
+	let upper = upperAlpha;
+
+	for (
+		let iteration = 0;
+		iteration < CURVATURE_BISECTION_ITERATIONS;
+		iteration++
+	) {
+		const midpoint = (lower + upper) / 2;
+		const midpointCurvature = calculateSignedRmsCurvature(
+			midpoint,
+			usedGearCount,
+		);
+
+		if (midpointCurvature > targetCurvature) {
+			lower = midpoint;
+		} else {
+			upper = midpoint;
+		}
+	}
+
+	return (lower + upper) / 2;
+}
+
+function calculateHighGearDensityAlpha({
+	highGearDensityPercent,
+	rho,
+	usedGearCount,
+}: {
+	highGearDensityPercent: number;
+	rho: number;
+	usedGearCount: number;
+}) {
+	const alphaGeo = rho ** (1 / (usedGearCount - 1));
+	const geometricCurvature = Math.abs(
+		calculateSignedRmsCurvature(alphaGeo, usedGearCount),
+	);
+	const targetCurvature =
+		(2 * (highGearDensityPercent / 100) - 1) * geometricCurvature;
+
+	if (targetCurvature === 0) {
+		return 1;
+	}
+
+	const [lowerAlpha, upperAlpha] =
+		targetCurvature < 0 ? [1, alphaGeo] : [1 / alphaGeo, 1];
+
+	return solveAlphaForCurvature({
+		lowerAlpha,
+		targetCurvature,
+		upperAlpha,
+		usedGearCount,
+	});
 }
 
 function buildEmptyRows(usedGearCount: number): GearRow[] {
@@ -194,8 +315,6 @@ export function calculateRows({
 		};
 	}
 
-	const q = calculateHighGearDensityQ(highGearDensityPercent);
-
 	if (topSpeedGearRatio === null) {
 		return {
 			roundedRatios: null,
@@ -203,14 +322,21 @@ export function calculateRows({
 		};
 	}
 
+	const rho = launchGearRatio / topSpeedGearRatio;
+	const alpha = calculateHighGearDensityAlpha({
+		highGearDensityPercent,
+		rho,
+		usedGearCount,
+	});
+
 	// Raw interpolated ratios stop here; calculations use two-decimal game values.
 	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
-		const p =
-			q === 1
-				? index / (usedGearCount - 1)
-				: (1 - q ** index) / (1 - q ** (usedGearCount - 1));
-		const rawRatio =
-			launchGearRatio * (topSpeedGearRatio / launchGearRatio) ** p;
+		const phi = calculatePhi({
+			alpha,
+			gearIndex: index,
+			usedGearCount,
+		});
+		const rawRatio = launchGearRatio / (1 + (rho - 1) * phi);
 
 		return roundGearRatio(rawRatio);
 	});
