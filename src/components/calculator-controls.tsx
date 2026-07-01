@@ -153,8 +153,8 @@ export function CalculatorControls({
 				</div>
 				<Slider
 					aria-label="변속 RPM"
-					max={15000}
-					min={3000}
+					max={16000}
+					min={2000}
 					step={100}
 					value={[shiftRpm]}
 					onValueChange={(value) =>
