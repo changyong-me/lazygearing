@@ -81,7 +81,7 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 	});
 
@@ -233,10 +233,10 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.40 4,844" }),
+			screen.getByRole("row", { name: "2단 1.22 4,221" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.78 5,571" }),
+			screen.getByRole("row", { name: "3단 0.78 6,393" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -278,7 +278,7 @@ describe("App", () => {
 		);
 		expect(getNumberAttribute(firstSegment, "y2")).toBeCloseTo(redlineY);
 		expect(getNumberAttribute(secondSegment, "y1")).toBeCloseTo(
-			plotBottom - ((9000 * 2.01) / 2.89 / 10000) * plotHeight,
+			plotBottom - ((9000 * 1.92) / 2.89 / 10000) * plotHeight,
 		);
 		expect(getNumberAttribute(finalSegment, "x2")).toBeCloseTo(
 			plotLeft + plotWidth,
@@ -301,11 +301,11 @@ describe("App", () => {
 
 		const expectedRows = [
 			["1단", "2.89", "—"],
-			["2단", "2.01", "6,260"],
-			["3단", "1.48", "6,627"],
-			["4단", "1.15", "6,993"],
-			["5단", "0.93", "7,278"],
-			["6단", "0.78", "7,548"],
+			["2단", "1.92", "5,979"],
+			["3단", "1.43", "6,703"],
+			["4단", "1.12", "7,049"],
+			["5단", "0.92", "7,393"],
+			["6단", "0.78", "7,630"],
 		];
 
 		for (const row of expectedRows) {
@@ -339,7 +339,7 @@ describe("App", () => {
 		);
 		expect(screen.getByRole("row", { name: "1단 2.00 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.70 7,778" }),
+			screen.getByRole("row", { name: "6단 0.70 7,875" }),
 		).toBeInTheDocument();
 	});
 
@@ -425,7 +425,7 @@ describe("App", () => {
 		await user.tab();
 
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 
 		await user.clear(topSpeedGearRatioInput);
@@ -436,7 +436,7 @@ describe("App", () => {
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 	});
 
@@ -455,7 +455,7 @@ describe("App", () => {
 		const frozenRedlineY = getGraphRedlineY();
 
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -483,7 +483,7 @@ describe("App", () => {
 		expectSeparatedControlValue("변속 RPM", "15,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -503,7 +503,7 @@ describe("App", () => {
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 		expect(getGraphRedlineY()).toBeCloseTo(frozenRedlineY);
 
@@ -513,10 +513,10 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.32 6,851" }),
+			screen.getByRole("row", { name: "2단 1.13 5,865" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.70 7,955" }),
+			screen.getByRole("row", { name: "3단 0.70 9,292" }),
 		).toBeInTheDocument();
 		expect(
 			within(getGearRatioGraph()).getAllByTestId("gear-segment"),
@@ -538,7 +538,7 @@ describe("App", () => {
 		await user.tab();
 
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 
 		await user.clear(topSpeedGearRatioInput);
@@ -547,7 +547,7 @@ describe("App", () => {
 
 		expect(topSpeedGearRatioInput).toHaveAttribute("aria-invalid", "true");
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 7,548" }),
+			screen.getByRole("row", { name: "6단 0.78 7,630" }),
 		).toBeInTheDocument();
 
 		await user.clear(launchGearRatioInput);
@@ -560,10 +560,10 @@ describe("App", () => {
 		expect(topSpeedGearRatioInput).not.toHaveAttribute("aria-invalid");
 		expect(screen.getByRole("row", { name: "1단 3.50 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 2.24 5,760" }),
+			screen.getByRole("row", { name: "2단 2.12 5,451" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.70 7,241" }),
+			screen.getByRole("row", { name: "6단 0.70 7,326" }),
 		).toBeInTheDocument();
 	});
 
@@ -581,10 +581,10 @@ describe("App", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "2단 1.42 4,422" }),
+			screen.getByRole("row", { name: "2단 1.26 3,924" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "3단 0.78 4,944" }),
+			screen.getByRole("row", { name: "3단 0.78 5,571" }),
 		).toBeInTheDocument();
 	});
 
@@ -603,10 +603,10 @@ describe("App", () => {
 
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(
-			screen.getByRole("row", { name: "2단 2.01 6,955" }),
+			screen.getByRole("row", { name: "2단 1.92 6,644" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("row", { name: "6단 0.78 8,387" }),
+			screen.getByRole("row", { name: "6단 0.78 8,478" }),
 		).toBeInTheDocument();
 	});
 });
