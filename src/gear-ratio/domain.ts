@@ -8,7 +8,8 @@ export const EMPTY_VALUE = "—";
 
 const MIN_GEAR_RATIO = 0.48;
 const MAX_GEAR_RATIO = 6;
-const MIN_HIGH_GEAR_DENSITY_Q = 0.7;
+const MAX_LOGARITHMIC_CURVE_A = 10;
+const HIGH_GEAR_DENSITY_SHAPE = 1.11;
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -142,8 +143,17 @@ function roundGearRatio(value: number) {
 	return Math.round(value * 100) / 100;
 }
 
-function calculateHighGearDensityQ(highGearDensityPercent: number) {
-	return MIN_HIGH_GEAR_DENSITY_Q ** (highGearDensityPercent / 100);
+function calculateLogarithmicProgress(
+	index: number,
+	usedGearCount: number,
+	highGearDensityPercent: number,
+) {
+	const u = highGearDensityPercent / 100;
+	const l = u / (u + HIGH_GEAR_DENSITY_SHAPE * (1 - u));
+	const a = (1 + MAX_LOGARITHMIC_CURVE_A) ** l - 1;
+	const t = index / (usedGearCount - 1);
+
+	return a > 0 ? Math.log1p(a * t) / Math.log1p(a) : t;
 }
 
 function buildEmptyRows(usedGearCount: number): GearRow[] {
@@ -194,8 +204,6 @@ export function calculateRows({
 		};
 	}
 
-	const q = calculateHighGearDensityQ(highGearDensityPercent);
-
 	if (topSpeedGearRatio === null) {
 		return {
 			roundedRatios: null,
@@ -205,10 +213,11 @@ export function calculateRows({
 
 	// Raw interpolated ratios stop here; calculations use two-decimal game values.
 	const roundedRatios = Array.from({ length: usedGearCount }, (_, index) => {
-		const p =
-			q === 1
-				? index / (usedGearCount - 1)
-				: (1 - q ** index) / (1 - q ** (usedGearCount - 1));
+		const p = calculateLogarithmicProgress(
+			index,
+			usedGearCount,
+			highGearDensityPercent,
+		);
 		const rawRatio =
 			launchGearRatio * (topSpeedGearRatio / launchGearRatio) ** p;
 
