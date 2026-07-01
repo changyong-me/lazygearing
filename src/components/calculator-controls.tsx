@@ -1,4 +1,4 @@
-import { type ChangeEvent, type KeyboardEvent, useState } from "react";
+import type { ChangeEvent, KeyboardEvent } from "react";
 
 import {
 	Field,
@@ -40,8 +40,6 @@ export function CalculatorControls({
 	onShiftRpmChange,
 	onHighGearDensityChange,
 }: CalculatorControlsProps) {
-	const [memo, setMemo] = useState("");
-
 	const handleGearRatioKeyDown =
 		(field: GearRatioField) => (event: KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
@@ -162,16 +160,6 @@ export function CalculatorControls({
 					onValueChange={(value) =>
 						onShiftRpmChange(value[0] ?? DEFAULT_SHIFT_RPM)
 					}
-				/>
-			</Field>
-
-			<Field>
-				<FieldLabel htmlFor="mingyu-memo">민규 전용 메모</FieldLabel>
-				<Input
-					id="mingyu-memo"
-					type="text"
-					value={memo}
-					onChange={(event) => setMemo(event.target.value)}
 				/>
 			</Field>
 		</FieldGroup>

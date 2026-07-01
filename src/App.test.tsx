@@ -19,8 +19,8 @@ function getGearRatioGraph() {
 	return screen.getByRole("img", { name: "기어비 그래프" });
 }
 
-function getMingyuMemoInput() {
-	return screen.getByLabelText("민규 전용 메모") as HTMLInputElement;
+function getMemoInput() {
+	return screen.getByRole("textbox", { name: "메모" }) as HTMLTextAreaElement;
 }
 
 async function replaceGearRatioInputValue(
@@ -94,7 +94,6 @@ describe("App", () => {
 			"사용 기어 수",
 			"고단 밀집도",
 			"변속 RPM",
-			"민규 전용 메모",
 		].map((label) => screen.getByText(label));
 
 		for (const [index, label] of orderedLabels.entries()) {
@@ -119,7 +118,7 @@ describe("App", () => {
 
 		render(<App />);
 
-		const memoInput = getMingyuMemoInput();
+		const memoInput = getMemoInput();
 		const graph = getGearRatioGraph();
 		const initialRows = screen
 			.getAllByRole("row")
@@ -134,9 +133,9 @@ describe("App", () => {
 		expect(memoInput).toHaveValue("");
 		expect(memoInput).not.toHaveAttribute("placeholder");
 
-		await user.type(memoInput, "민규 테스트");
+		await user.type(memoInput, "메모 테스트");
 
-		expect(memoInput).toHaveValue("민규 테스트");
+		expect(memoInput).toHaveValue("메모 테스트");
 		expect(screen.getAllByRole("row").map((row) => row.textContent)).toEqual(
 			initialRows,
 		);
