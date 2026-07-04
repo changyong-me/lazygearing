@@ -9,13 +9,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
 import {
-	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
-	DEFAULT_SHIFT_RPM,
-	formatNumber,
+	DEFAULT_GEAR_PLAN_SPEC,
 	USED_GEAR_COUNT_OPTIONS,
-} from "@/gear-ratio/domain";
+} from "@/domain/gearing";
+import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
+import { formatNumber } from "@/lib/format";
 
 type CalculatorControlsProps = {
 	usedGearCount: number;
@@ -138,7 +137,7 @@ export function CalculatorControls({
 					value={[highGearDensityPercent]}
 					onValueChange={(value) =>
 						onHighGearDensityChange(
-							value[0] ?? DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
+							value[0] ?? DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
 						)
 					}
 				/>
@@ -158,7 +157,7 @@ export function CalculatorControls({
 					step={100}
 					value={[shiftRpm]}
 					onValueChange={(value) =>
-						onShiftRpmChange(value[0] ?? DEFAULT_SHIFT_RPM)
+						onShiftRpmChange(value[0] ?? DEFAULT_GEAR_PLAN_SPEC.shiftRpm)
 					}
 				/>
 			</Field>

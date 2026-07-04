@@ -7,35 +7,23 @@ import { MStripe } from "@/components/m-stripe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
-	calculateRows,
-	DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
-	DEFAULT_SHIFT_RPM,
-	DEFAULT_USED_GEAR_COUNT,
-	type GearCalculation,
-} from "@/gear-ratio/domain";
+	computeGearPlan,
+	DEFAULT_GEAR_PLAN_SPEC,
+	type GearPlan,
+} from "@/domain/gearing";
 import { useGearRatioInputs } from "@/hooks/use-gear-ratio-inputs";
 
-type DisplayedCalculation = {
-	calculation: GearCalculation;
-	shiftRpm: number;
-};
-
-type CalculationSnapshot = {
-	launchGearRatio: number;
-	topSpeedGearRatio: number;
-	usedGearCount: number;
-	highGearDensityPercent: number;
-	shiftRpm: number;
-};
-
 function App() {
-	const [usedGearCount, setUsedGearCount] = useState(DEFAULT_USED_GEAR_COUNT);
-	const [highGearDensityPercent, setHighGearDensity] = useState(
-		DEFAULT_HIGH_GEAR_DENSITY_PERCENT,
+	const [usedGearCount, setUsedGearCount] = useState(
+		DEFAULT_GEAR_PLAN_SPEC.gearCount,
 	);
-	const [shiftRpm, setShiftRpm] = useState(DEFAULT_SHIFT_RPM);
-	const [lastValidCalculation, setLastValidCalculation] =
-		useState<DisplayedCalculation | null>(null);
+	const [highGearDensityPercent, setHighGearDensity] = useState(
+		DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
+	);
+	const [shiftRpm, setShiftRpm] = useState(DEFAULT_GEAR_PLAN_SPEC.shiftRpm);
+	const [lastValidPlan, setLastValidPlan] = useState<GearPlan>(() =>
+		computeGearPlan(DEFAULT_GEAR_PLAN_SPEC),
+	);
 	const {
 		commitGearRatio,
 		gearRatioInputs,
@@ -44,65 +32,35 @@ function App() {
 		successfulGearRatioSnapshot,
 	} = useGearRatioInputs();
 
-	const calculationSnapshot = useMemo<CalculationSnapshot | null>(() => {
-		if (successfulGearRatioSnapshot === null) {
-			return null;
-		}
-
-		return {
-			...successfulGearRatioSnapshot,
+	const currentPlan = useMemo<GearPlan | null>(
+		() =>
+			successfulGearRatioSnapshot === null
+				? null
+				: computeGearPlan({
+						launchRatio: successfulGearRatioSnapshot.launchGearRatio,
+						topSpeedRatio: successfulGearRatioSnapshot.topSpeedGearRatio,
+						gearCount: usedGearCount,
+						highGearDensityPercent,
+						shiftRpm,
+					}),
+		[
+			successfulGearRatioSnapshot,
 			usedGearCount,
 			highGearDensityPercent,
 			shiftRpm,
-		};
-	}, [
-		highGearDensityPercent,
-		shiftRpm,
-		successfulGearRatioSnapshot,
-		usedGearCount,
-	]);
-
-	const currentCalculation = useMemo<DisplayedCalculation>(() => {
-		const calculationInput =
-			calculationSnapshot ??
-			({
-				launchGearRatio: null,
-				topSpeedGearRatio: null,
-				usedGearCount,
-				highGearDensityPercent,
-				shiftRpm,
-			} as const);
-
-		return {
-			calculation: calculateRows(calculationInput),
-			shiftRpm: calculationInput.shiftRpm,
-		};
-	}, [calculationSnapshot, usedGearCount, highGearDensityPercent, shiftRpm]);
-
-	const currentCalculationRows = currentCalculation.calculation.roundedRatios;
+		],
+	);
 
 	useEffect(() => {
-		if (
-			hasCommittedGearRatioError ||
-			calculationSnapshot === null ||
-			currentCalculationRows === null
-		) {
-			return;
+		if (!hasCommittedGearRatioError && currentPlan !== null) {
+			setLastValidPlan(currentPlan);
 		}
+	}, [hasCommittedGearRatioError, currentPlan]);
 
-		setLastValidCalculation(currentCalculation);
-	}, [
-		calculationSnapshot,
-		currentCalculation,
-		currentCalculationRows,
-		hasCommittedGearRatioError,
-	]);
-
-	const displayedCalculation =
-		hasCommittedGearRatioError && lastValidCalculation !== null
-			? lastValidCalculation
-			: currentCalculation;
-	const rows = displayedCalculation.calculation.rows;
+	const displayedPlan =
+		hasCommittedGearRatioError || currentPlan === null
+			? lastValidPlan
+			: currentPlan;
 
 	return (
 		<main className="min-h-svh bg-background">
@@ -160,11 +118,8 @@ function App() {
 							<CardTitle>결과</CardTitle>
 						</CardHeader>
 						<CardContent className="flex flex-col gap-4">
-							<GearRatioGraph
-								gearRatios={displayedCalculation.calculation.roundedRatios}
-								shiftRpm={displayedCalculation.shiftRpm}
-							/>
-							<GearRatioResultTable rows={rows} />
+							<GearRatioGraph plan={displayedPlan} />
+							<GearRatioResultTable plan={displayedPlan} />
 						</CardContent>
 					</Card>
 				</div>

@@ -6,13 +6,14 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import type { GearRow } from "@/gear-ratio/domain";
+import type { GearPlan } from "@/domain/gearing";
+import { formatNumber } from "@/lib/format";
 
 type GearRatioResultTableProps = {
-	rows: GearRow[];
+	plan: GearPlan;
 };
 
-export function GearRatioResultTable({ rows }: GearRatioResultTableProps) {
+export function GearRatioResultTable({ plan }: GearRatioResultTableProps) {
 	return (
 		<Table aria-label="기어비 계산 결과">
 			<TableHeader>
@@ -23,17 +24,24 @@ export function GearRatioResultTable({ rows }: GearRatioResultTableProps) {
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{rows.map((row) => (
-					<TableRow key={row.gear}>
-						<TableCell className="font-medium">{row.gear}</TableCell>
-						<TableCell className="text-right tabular-nums">
-							{row.ratio}
-						</TableCell>
-						<TableCell className="text-right tabular-nums">
-							{row.shiftAfterRpm}
-						</TableCell>
-					</TableRow>
-				))}
+				{plan.ratios.map((ratio, index) => {
+					const gear = `${index + 1}단`;
+					const postShiftRpm = plan.postShiftRpms[index];
+
+					return (
+						<TableRow key={gear}>
+							<TableCell className="font-medium">{gear}</TableCell>
+							<TableCell className="text-right tabular-nums">
+								{ratio.toFixed(2)}
+							</TableCell>
+							<TableCell className="text-right tabular-nums">
+								{postShiftRpm === null
+									? "—"
+									: formatNumber(Math.round(postShiftRpm))}
+							</TableCell>
+						</TableRow>
+					);
+				})}
 			</TableBody>
 		</Table>
 	);
