@@ -1,0 +1,269 @@
+import { DEFAULT_GEAR_PLAN_SPEC, type GearPlanSpec } from "@/domain/gearing";
+import {
+	type RatioErrorCode,
+	type RatioTextValidation,
+	validateRatioText,
+} from "@/domain/ratio-input";
+
+export type RatioFieldId = "launch" | "topSpeed";
+
+export type RatioFieldState = {
+	text: string;
+	error: RatioErrorCode | null;
+};
+
+export type CalculatorState = {
+	fields: Record<RatioFieldId, RatioFieldState>;
+	gearCount: number;
+	highGearDensityPercent: number;
+	shiftRpm: number;
+	/** #22's single successful snapshot. Always present and always renderable. */
+	committed: GearPlanSpec;
+	/** True after a commit with any blocking error; cleared by a fully valid commit. */
+	frozen: boolean;
+};
+
+export type CalculatorEvent =
+	| { type: "ratio-edited"; field: RatioFieldId; text: string }
+	| { type: "ratio-committed"; field: RatioFieldId }
+	| { type: "gear-count-changed"; gearCount: number }
+	| { type: "density-changed"; highGearDensityPercent: number }
+	| { type: "shift-rpm-changed"; shiftRpm: number };
+
+type ValidRatio = { value: number; formatted: string };
+
+type NormalizedRatios = {
+	fields: Record<RatioFieldId, RatioFieldState>;
+	/** Non-null iff both fields are individually valid AND launch >= topSpeed. */
+	ratios: Record<RatioFieldId, ValidRatio> | null;
+};
+
+const OTHER_FIELD = { launch: "topSpeed", topSpeed: "launch" } as const;
+
+const RELATIONSHIP_ERROR_CODES = new Set<RatioErrorCode>([
+	"below-top-speed",
+	"above-launch",
+]);
+
+export const initialCalculatorState: CalculatorState = {
+	fields: {
+		launch: {
+			text: DEFAULT_GEAR_PLAN_SPEC.launchRatio.toFixed(2),
+			error: null,
+		},
+		topSpeed: {
+			text: DEFAULT_GEAR_PLAN_SPEC.topSpeedRatio.toFixed(2),
+			error: null,
+		},
+	},
+	gearCount: DEFAULT_GEAR_PLAN_SPEC.gearCount,
+	highGearDensityPercent: DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
+	shiftRpm: DEFAULT_GEAR_PLAN_SPEC.shiftRpm,
+	committed: DEFAULT_GEAR_PLAN_SPEC,
+	frozen: false,
+};
+
+function isRelationshipError(error: RatioErrorCode | null) {
+	return error !== null && RELATIONSHIP_ERROR_CODES.has(error);
+}
+
+function toValidRatio(validation: RatioTextValidation): ValidRatio | null {
+	return validation.valid
+		? { value: validation.value, formatted: validation.formatted }
+		: null;
+}
+
+function normalizeRatioFields(
+	fields: Record<RatioFieldId, RatioFieldState>,
+	knownValidations: Partial<Record<RatioFieldId, RatioTextValidation>> = {},
+): NormalizedRatios {
+	const launchValidation =
+		knownValidations.launch ?? validateRatioText(fields.launch.text);
+	const topSpeedValidation =
+		knownValidations.topSpeed ?? validateRatioText(fields.topSpeed.text);
+	const launchRatio = toValidRatio(launchValidation);
+	const topSpeedRatio = toValidRatio(topSpeedValidation);
+	const nextFields: Record<RatioFieldId, RatioFieldState> = {
+		launch: {
+			text: fields.launch.text,
+			error: launchValidation.valid ? null : launchValidation.code,
+		},
+		topSpeed: {
+			text: fields.topSpeed.text,
+			error: topSpeedValidation.valid ? null : topSpeedValidation.code,
+		},
+	};
+
+	if (launchRatio === null || topSpeedRatio === null) {
+		return { fields: nextFields, ratios: null };
+	}
+
+	if (launchRatio.value < topSpeedRatio.value) {
+		return {
+			fields: {
+				launch: { ...nextFields.launch, error: "below-top-speed" },
+				topSpeed: { ...nextFields.topSpeed, error: "above-launch" },
+			},
+			ratios: null,
+		};
+	}
+
+	return {
+		fields: nextFields,
+		ratios: { launch: launchRatio, topSpeed: topSpeedRatio },
+	};
+}
+
+function clearOtherRelationshipError(
+	fields: Record<RatioFieldId, RatioFieldState>,
+	field: RatioFieldId,
+) {
+	const otherField = OTHER_FIELD[field];
+
+	if (!isRelationshipError(fields[otherField].error)) {
+		return fields;
+	}
+
+	return {
+		...fields,
+		[otherField]: { ...fields[otherField], error: null },
+	};
+}
+
+function updateCommittedOption(
+	state: CalculatorState,
+	value: Partial<
+		Pick<GearPlanSpec, "gearCount" | "highGearDensityPercent" | "shiftRpm">
+	>,
+) {
+	return state.frozen ? state.committed : { ...state.committed, ...value };
+}
+
+export function calculatorReducer(
+	state: CalculatorState,
+	event: CalculatorEvent,
+): CalculatorState {
+	switch (event.type) {
+		case "gear-count-changed":
+			return {
+				...state,
+				gearCount: event.gearCount,
+				committed: updateCommittedOption(state, {
+					gearCount: event.gearCount,
+				}),
+			};
+		case "density-changed":
+			return {
+				...state,
+				highGearDensityPercent: event.highGearDensityPercent,
+				committed: updateCommittedOption(state, {
+					highGearDensityPercent: event.highGearDensityPercent,
+				}),
+			};
+		case "shift-rpm-changed":
+			return {
+				...state,
+				shiftRpm: event.shiftRpm,
+				committed: updateCommittedOption(state, { shiftRpm: event.shiftRpm }),
+			};
+		case "ratio-edited": {
+			const fields = {
+				...state.fields,
+				[event.field]: { ...state.fields[event.field], text: event.text },
+			};
+
+			if (state.fields[event.field].error === null) {
+				return { ...state, fields };
+			}
+
+			const validation = validateRatioText(event.text);
+
+			if (!validation.valid) {
+				return {
+					...state,
+					fields: clearOtherRelationshipError(
+						{
+							...fields,
+							[event.field]: {
+								text: event.text,
+								error: validation.code,
+							},
+						},
+						event.field,
+					),
+				};
+			}
+
+			return {
+				...state,
+				fields: normalizeRatioFields(fields, {
+					[event.field]: validation,
+				}).fields,
+			};
+		}
+		case "ratio-committed": {
+			const currentField = state.fields[event.field];
+			const validation = validateRatioText(currentField.text);
+
+			if (!validation.valid) {
+				const fields = clearOtherRelationshipError(
+					{
+						...state.fields,
+						[event.field]: {
+							text: currentField.text.trim(),
+							error: validation.code,
+						},
+					},
+					event.field,
+				);
+
+				return {
+					...state,
+					fields,
+					frozen: true,
+				};
+			}
+
+			const fields = {
+				...state.fields,
+				[event.field]: {
+					text: validation.formatted,
+					error: null,
+				},
+			};
+			const result = normalizeRatioFields(fields, {
+				[event.field]: validation,
+			});
+
+			if (result.ratios === null) {
+				return {
+					...state,
+					fields: result.fields,
+					frozen: true,
+				};
+			}
+
+			return {
+				...state,
+				fields: {
+					launch: {
+						text: result.ratios.launch.formatted,
+						error: null,
+					},
+					topSpeed: {
+						text: result.ratios.topSpeed.formatted,
+						error: null,
+					},
+				},
+				committed: {
+					launchRatio: result.ratios.launch.value,
+					topSpeedRatio: result.ratios.topSpeed.value,
+					gearCount: state.gearCount,
+					highGearDensityPercent: state.highGearDensityPercent,
+					shiftRpm: state.shiftRpm,
+				},
+				frozen: false,
+			};
+		}
+	}
+}
