@@ -18,9 +18,9 @@ const CANVAS_HEIGHT = MARGIN.top + PLOT_HEIGHT + MARGIN.bottom;
 
 const RPM_GRID_LINE_COUNT = 8;
 const RPM_SCALE_INTERVAL = 1000;
-const REDLINE_MAX_SCALE_RATIO =
-	(RPM_GRID_LINE_COUNT - 0.5) / RPM_GRID_LINE_COUNT;
+const REDLINE_MAX_SCALE_RATIO = 7.5 / 8;
 
+/** Kept for App.test.tsx, which asserts geometry against these values. */
 export const graphDimensions = {
 	CANVAS_HEIGHT,
 	CANVAS_WIDTH,
@@ -33,22 +33,33 @@ export const graphDimensions = {
 	RPM_GRID_LINE_COUNT,
 };
 
-export type GearSegment = {
+export type GraphSegment = {
 	gear: number;
 	x1: number;
-	x2: number;
 	y1: number;
+	x2: number;
 	y2: number;
 };
 
-export function calculateMaxRpm(shiftRpm: number) {
+export type GraphModel = {
+	viewBox: string;
+	canvasWidth: number;
+	canvasHeight: number;
+	plot: { left: number; right: number; top: number; bottom: number };
+	yAxisLabels: { y: number; text: string }[];
+	gridLineYs: number[];
+	redlineY: number;
+	segments: GraphSegment[];
+};
+
+function calculateMaxRpm(shiftRpm: number) {
 	return (
 		Math.ceil(shiftRpm / REDLINE_MAX_SCALE_RATIO / RPM_SCALE_INTERVAL) *
 		RPM_SCALE_INTERVAL
 	);
 }
 
-export function getGraphY(rpm: number, maxRpm: number) {
+function getGraphY(rpm: number, maxRpm: number) {
 	return PLOT_BOTTOM - (rpm / maxRpm) * PLOT_HEIGHT;
 }
 
@@ -56,30 +67,31 @@ function getGraphX(ratio: number, finalRatio: number) {
 	return PLOT_LEFT + PLOT_WIDTH * (finalRatio / ratio);
 }
 
-export function formatRpmScaleLabel(rpm: number) {
+function formatRpmScaleLabel(rpm: number) {
 	return String(Math.floor(rpm / RPM_SCALE_INTERVAL));
 }
 
-export function buildRpmGridLines(maxRpm: number) {
+function buildGridLineYs(maxRpm: number) {
 	const gridInterval = maxRpm / RPM_GRID_LINE_COUNT;
 
-	return Array.from(
-		{ length: RPM_GRID_LINE_COUNT - 1 },
-		(_, index) => gridInterval * (index + 1),
+	return Array.from({ length: RPM_GRID_LINE_COUNT - 1 }, (_, index) =>
+		getGraphY(gridInterval * (index + 1), maxRpm),
 	);
 }
 
-export function buildGearSegments({
-	plan,
-	maxRpm,
-}: {
-	plan: GearPlan;
-	maxRpm: number;
-}): GearSegment[] {
+function buildYAxisLabels(maxRpm: number) {
+	const rpms = [0, maxRpm / 2, maxRpm];
+
+	return rpms.map((rpm) => ({
+		y: getGraphY(rpm, maxRpm),
+		text: formatRpmScaleLabel(rpm),
+	}));
+}
+
+function buildSegments(plan: GearPlan, maxRpm: number): GraphSegment[] {
 	const finalRatio =
 		plan.ratios[plan.ratios.length - 1] ?? plan.spec.topSpeedRatio;
 
-	// Graph geometry uses canonical two-decimal ratios to match calculations.
 	return plan.ratios.map((ratio, index) => {
 		const x2 = getGraphX(ratio, finalRatio);
 
@@ -87,8 +99,8 @@ export function buildGearSegments({
 			return {
 				gear: index + 1,
 				x1: PLOT_LEFT,
-				x2,
 				y1: PLOT_BOTTOM,
+				x2,
 				y2: getGraphY(plan.spec.shiftRpm, maxRpm),
 			};
 		}
@@ -98,9 +110,29 @@ export function buildGearSegments({
 		return {
 			gear: index + 1,
 			x1: getGraphX(previousRatio, finalRatio),
-			x2,
 			y1: getGraphY(plan.postShiftRpms[index] ?? plan.spec.shiftRpm, maxRpm),
+			x2,
 			y2: getGraphY(plan.spec.shiftRpm, maxRpm),
 		};
 	});
+}
+
+export function buildGraphModel(plan: GearPlan): GraphModel {
+	const maxRpm = calculateMaxRpm(plan.spec.shiftRpm);
+
+	return {
+		viewBox: `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`,
+		canvasWidth: CANVAS_WIDTH,
+		canvasHeight: CANVAS_HEIGHT,
+		plot: {
+			left: PLOT_LEFT,
+			right: PLOT_RIGHT,
+			top: PLOT_TOP,
+			bottom: PLOT_BOTTOM,
+		},
+		yAxisLabels: buildYAxisLabels(maxRpm),
+		gridLineYs: buildGridLineYs(maxRpm),
+		redlineY: getGraphY(plan.spec.shiftRpm, maxRpm),
+		segments: buildSegments(plan, maxRpm),
+	};
 }

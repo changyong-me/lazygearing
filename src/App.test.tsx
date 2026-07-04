@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { graphDimensions } from "@/gear-ratio/graph-coordinates";
+import { graphDimensions } from "@/components/gear-graph-model";
 
 import App from "./App";
 

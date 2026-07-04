@@ -39,7 +39,7 @@ function App() {
 
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
 					<div className="flex flex-col gap-6">
-						<Card aria-labelledby="app-title">
+						<Card>
 							<CardHeader>
 								<CardTitle>입력</CardTitle>
 							</CardHeader>
