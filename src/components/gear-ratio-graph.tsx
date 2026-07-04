@@ -1,35 +1,14 @@
 import type { GearPlan } from "@/domain/gearing";
-import {
-	buildGearSegments,
-	buildRpmGridLines,
-	calculateMaxRpm,
-	formatRpmScaleLabel,
-	getGraphY,
-	graphDimensions,
-} from "@/gear-ratio/graph-coordinates";
+import { buildGraphModel } from "./gear-graph-model";
 
-const {
-	CANVAS_HEIGHT,
-	CANVAS_WIDTH,
-	PLOT_BOTTOM,
-	PLOT_LEFT,
-	PLOT_RIGHT,
-	PLOT_TOP,
-} = graphDimensions;
+const Y_AXIS_LABEL_X = 56;
 
 type GearRatioGraphProps = {
 	plan: GearPlan;
 };
 
 export function GearRatioGraph({ plan }: GearRatioGraphProps) {
-	const maxRpm = calculateMaxRpm(plan.spec.shiftRpm);
-	const middleRpm = maxRpm / 2;
-	const redlineY = getGraphY(plan.spec.shiftRpm, maxRpm);
-	const gridLines = buildRpmGridLines(maxRpm);
-	const gearSegments = buildGearSegments({
-		maxRpm,
-		plan,
-	});
+	const model = buildGraphModel(plan);
 
 	return (
 		<svg
@@ -37,72 +16,53 @@ export function GearRatioGraph({ plan }: GearRatioGraphProps) {
 			className="mx-auto block w-full max-w-md text-foreground"
 			fontSize={24}
 			role="img"
-			style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}
-			viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+			style={{ aspectRatio: `${model.canvasWidth} / ${model.canvasHeight}` }}
+			viewBox={model.viewBox}
 		>
 			<text
 				className="fill-muted-foreground"
 				dominantBaseline="central"
 				textAnchor="middle"
-				transform={`rotate(-90 12 ${CANVAS_HEIGHT / 2})`}
+				transform={`rotate(-90 12 ${model.canvasHeight / 2})`}
 				x="12"
-				y={CANVAS_HEIGHT / 2}
+				y={model.canvasHeight / 2}
 			>
 				RPM (×1000)
 			</text>
-			<text
-				className="fill-foreground tabular-nums"
-				dominantBaseline="central"
-				textAnchor="end"
-				x={PLOT_LEFT - 8}
-				y={PLOT_BOTTOM}
-			>
-				0
-			</text>
-			<text
-				className="fill-foreground tabular-nums"
-				dominantBaseline="central"
-				textAnchor="end"
-				x={PLOT_LEFT - 8}
-				y={getGraphY(middleRpm, maxRpm)}
-			>
-				{formatRpmScaleLabel(middleRpm)}
-			</text>
-			<text
-				className="fill-foreground tabular-nums"
-				dominantBaseline="central"
-				textAnchor="end"
-				x={PLOT_LEFT - 8}
-				y={getGraphY(maxRpm, maxRpm)}
-			>
-				{formatRpmScaleLabel(maxRpm)}
-			</text>
-			{gridLines.map((rpm) => {
-				const y = getGraphY(rpm, maxRpm);
-
-				return (
-					<line
-						className="stroke-border"
-						data-testid="rpm-grid-line"
-						strokeWidth="2"
-						key={rpm}
-						x1={PLOT_LEFT}
-						x2={PLOT_RIGHT}
-						y1={y}
-						y2={y}
-					/>
-				);
-			})}
+			{model.yAxisLabels.map((label) => (
+				<text
+					className="fill-foreground tabular-nums"
+					dominantBaseline="central"
+					key={label.text}
+					textAnchor="end"
+					x={Y_AXIS_LABEL_X}
+					y={label.y}
+				>
+					{label.text}
+				</text>
+			))}
+			{model.gridLineYs.map((y) => (
+				<line
+					className="stroke-border"
+					data-testid="rpm-grid-line"
+					strokeWidth="2"
+					key={y}
+					x1={model.plot.left}
+					x2={model.plot.right}
+					y1={y}
+					y2={y}
+				/>
+			))}
 			<line
 				className="stroke-destructive"
 				data-testid="redline"
 				strokeWidth="5"
-				x1={PLOT_LEFT}
-				x2={PLOT_RIGHT}
-				y1={redlineY}
-				y2={redlineY}
+				x1={model.plot.left}
+				x2={model.plot.right}
+				y1={model.redlineY}
+				y2={model.redlineY}
 			/>
-			{gearSegments.map((segment) => (
+			{model.segments.map((segment) => (
 				<line
 					className="stroke-foreground"
 					data-testid="gear-segment"
@@ -119,19 +79,19 @@ export function GearRatioGraph({ plan }: GearRatioGraphProps) {
 				className="stroke-foreground"
 				data-testid="origin-line"
 				strokeWidth="2"
-				x1={PLOT_LEFT}
-				x2={PLOT_LEFT}
-				y1={PLOT_TOP}
-				y2={PLOT_BOTTOM}
+				x1={model.plot.left}
+				x2={model.plot.left}
+				y1={model.plot.top}
+				y2={model.plot.bottom}
 			/>
 			<line
 				className="stroke-foreground"
 				data-testid="origin-line"
 				strokeWidth="2"
-				x1={PLOT_LEFT}
-				x2={PLOT_RIGHT}
-				y1={PLOT_BOTTOM}
-				y2={PLOT_BOTTOM}
+				x1={model.plot.left}
+				x2={model.plot.right}
+				y1={model.plot.bottom}
+				y2={model.plot.bottom}
 			/>
 		</svg>
 	);
