@@ -1,3 +1,4 @@
+import type { GearPlan } from "@/domain/gearing";
 import {
 	buildGearSegments,
 	buildRpmGridLines,
@@ -17,19 +18,17 @@ const {
 } = graphDimensions;
 
 type GearRatioGraphProps = {
-	gearRatios: number[] | null;
-	shiftRpm: number;
+	plan: GearPlan;
 };
 
-export function GearRatioGraph({ gearRatios, shiftRpm }: GearRatioGraphProps) {
-	const maxRpm = calculateMaxRpm(shiftRpm);
+export function GearRatioGraph({ plan }: GearRatioGraphProps) {
+	const maxRpm = calculateMaxRpm(plan.spec.shiftRpm);
 	const middleRpm = maxRpm / 2;
-	const redlineY = getGraphY(shiftRpm, maxRpm);
+	const redlineY = getGraphY(plan.spec.shiftRpm, maxRpm);
 	const gridLines = buildRpmGridLines(maxRpm);
 	const gearSegments = buildGearSegments({
-		gearRatios,
 		maxRpm,
-		shiftRpm,
+		plan,
 	});
 
 	return (

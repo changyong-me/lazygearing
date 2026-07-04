@@ -1,3 +1,5 @@
+import type { GearPlan } from "@/domain/gearing";
+
 const PLOT_WIDTH = 800;
 const PLOT_HEIGHT = 480;
 const MARGIN = {
@@ -68,22 +70,17 @@ export function buildRpmGridLines(maxRpm: number) {
 }
 
 export function buildGearSegments({
-	gearRatios,
+	plan,
 	maxRpm,
-	shiftRpm,
 }: {
-	gearRatios: number[] | null;
+	plan: GearPlan;
 	maxRpm: number;
-	shiftRpm: number;
 }): GearSegment[] {
-	const finalRatio = gearRatios?.[gearRatios.length - 1];
-
-	if (gearRatios === null || finalRatio === undefined) {
-		return [];
-	}
+	const finalRatio =
+		plan.ratios[plan.ratios.length - 1] ?? plan.spec.topSpeedRatio;
 
 	// Graph geometry uses canonical two-decimal ratios to match calculations.
-	return gearRatios.map((ratio, index) => {
+	return plan.ratios.map((ratio, index) => {
 		const x2 = getGraphX(ratio, finalRatio);
 
 		if (index === 0) {
@@ -92,18 +89,18 @@ export function buildGearSegments({
 				x1: PLOT_LEFT,
 				x2,
 				y1: PLOT_BOTTOM,
-				y2: getGraphY(shiftRpm, maxRpm),
+				y2: getGraphY(plan.spec.shiftRpm, maxRpm),
 			};
 		}
 
-		const previousRatio = gearRatios[index - 1] ?? ratio;
+		const previousRatio = plan.ratios[index - 1] ?? ratio;
 
 		return {
 			gear: index + 1,
 			x1: getGraphX(previousRatio, finalRatio),
 			x2,
-			y1: getGraphY(shiftRpm * (ratio / previousRatio), maxRpm),
-			y2: getGraphY(shiftRpm, maxRpm),
+			y1: getGraphY(plan.postShiftRpms[index] ?? plan.spec.shiftRpm, maxRpm),
+			y2: getGraphY(plan.spec.shiftRpm, maxRpm),
 		};
 	});
 }
