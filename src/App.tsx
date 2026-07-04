@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useReducer } from "react";
 
 import { CalculatorControls } from "@/components/calculator-controls";
 import { GearRatioGraph } from "@/components/gear-ratio-graph";
@@ -6,61 +6,18 @@ import { GearRatioResultTable } from "@/components/gear-ratio-result-table";
 import { MStripe } from "@/components/m-stripe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import {
-	computeGearPlan,
-	DEFAULT_GEAR_PLAN_SPEC,
-	type GearPlan,
-} from "@/domain/gearing";
-import { useGearRatioInputs } from "@/hooks/use-gear-ratio-inputs";
+import { computeGearPlan } from "@/domain/gearing";
+import { calculatorReducer, initialCalculatorState } from "@/state/calculator";
 
 function App() {
-	const [usedGearCount, setUsedGearCount] = useState(
-		DEFAULT_GEAR_PLAN_SPEC.gearCount,
+	const [state, dispatch] = useReducer(
+		calculatorReducer,
+		initialCalculatorState,
 	);
-	const [highGearDensityPercent, setHighGearDensity] = useState(
-		DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
+	const plan = useMemo(
+		() => computeGearPlan(state.committed),
+		[state.committed],
 	);
-	const [shiftRpm, setShiftRpm] = useState(DEFAULT_GEAR_PLAN_SPEC.shiftRpm);
-	const [lastValidPlan, setLastValidPlan] = useState<GearPlan>(() =>
-		computeGearPlan(DEFAULT_GEAR_PLAN_SPEC),
-	);
-	const {
-		commitGearRatio,
-		gearRatioInputs,
-		hasCommittedGearRatioError,
-		handleGearRatioChange,
-		successfulGearRatioSnapshot,
-	} = useGearRatioInputs();
-
-	const currentPlan = useMemo<GearPlan | null>(
-		() =>
-			successfulGearRatioSnapshot === null
-				? null
-				: computeGearPlan({
-						launchRatio: successfulGearRatioSnapshot.launchGearRatio,
-						topSpeedRatio: successfulGearRatioSnapshot.topSpeedGearRatio,
-						gearCount: usedGearCount,
-						highGearDensityPercent,
-						shiftRpm,
-					}),
-		[
-			successfulGearRatioSnapshot,
-			usedGearCount,
-			highGearDensityPercent,
-			shiftRpm,
-		],
-	);
-
-	useEffect(() => {
-		if (!hasCommittedGearRatioError && currentPlan !== null) {
-			setLastValidPlan(currentPlan);
-		}
-	}, [hasCommittedGearRatioError, currentPlan]);
-
-	const displayedPlan =
-		hasCommittedGearRatioError || currentPlan === null
-			? lastValidPlan
-			: currentPlan;
 
 	return (
 		<main className="min-h-svh bg-background">
@@ -87,17 +44,7 @@ function App() {
 								<CardTitle>입력</CardTitle>
 							</CardHeader>
 							<CardContent>
-								<CalculatorControls
-									usedGearCount={usedGearCount}
-									gearRatioInputs={gearRatioInputs}
-									shiftRpm={shiftRpm}
-									highGearDensityPercent={highGearDensityPercent}
-									onUsedGearCountChange={setUsedGearCount}
-									onGearRatioChange={handleGearRatioChange}
-									onGearRatioCommit={commitGearRatio}
-									onShiftRpmChange={setShiftRpm}
-									onHighGearDensityChange={setHighGearDensity}
-								/>
+								<CalculatorControls state={state} dispatch={dispatch} />
 							</CardContent>
 						</Card>
 						<Card className="flex-1">
@@ -118,8 +65,8 @@ function App() {
 							<CardTitle>결과</CardTitle>
 						</CardHeader>
 						<CardContent className="flex flex-col gap-4">
-							<GearRatioGraph plan={displayedPlan} />
-							<GearRatioResultTable plan={displayedPlan} />
+							<GearRatioGraph plan={plan} />
+							<GearRatioResultTable plan={plan} />
 						</CardContent>
 					</Card>
 				</div>

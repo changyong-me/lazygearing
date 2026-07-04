@@ -1,4 +1,4 @@
-import type { ChangeEvent, KeyboardEvent } from "react";
+import type { ChangeEvent, Dispatch, KeyboardEvent } from "react";
 
 import {
 	Field,
@@ -13,89 +13,94 @@ import {
 	DEFAULT_GEAR_PLAN_SPEC,
 	USED_GEAR_COUNT_OPTIONS,
 } from "@/domain/gearing";
-import type { GearRatioField, GearRatioInputs } from "@/gear-ratio/domain";
+import type { RatioErrorCode } from "@/domain/ratio-input";
 import { formatNumber } from "@/lib/format";
+import type {
+	CalculatorEvent,
+	CalculatorState,
+	RatioFieldId,
+} from "@/state/calculator";
 
 type CalculatorControlsProps = {
-	usedGearCount: number;
-	gearRatioInputs: GearRatioInputs;
-	shiftRpm: number;
-	highGearDensityPercent: number;
-	onUsedGearCountChange: (usedGearCount: number) => void;
-	onGearRatioChange: (field: GearRatioField, value: string) => void;
-	onGearRatioCommit: (field: GearRatioField) => void;
-	onShiftRpmChange: (shiftRpm: number) => void;
-	onHighGearDensityChange: (highGearDensityPercent: number) => void;
+	state: CalculatorState;
+	dispatch: Dispatch<CalculatorEvent>;
+};
+
+const RATIO_ERROR_MESSAGES: Record<RatioErrorCode, string> = {
+	"invalid-number": "올바른 숫자를 입력하세요",
+	"too-many-decimals": "소수점 둘째 자리까지 입력하세요",
+	"out-of-range": "0.48부터 6.00까지 입력하세요",
+	"below-top-speed": "탑 스피드 기어비 이상을 입력하세요",
+	"above-launch": "런치 기어비 이하를 입력하세요",
 };
 
 export function CalculatorControls({
-	usedGearCount,
-	gearRatioInputs,
-	shiftRpm,
-	highGearDensityPercent,
-	onUsedGearCountChange,
-	onGearRatioChange,
-	onGearRatioCommit,
-	onShiftRpmChange,
-	onHighGearDensityChange,
+	state,
+	dispatch,
 }: CalculatorControlsProps) {
 	const handleGearRatioKeyDown =
-		(field: GearRatioField) => (event: KeyboardEvent<HTMLInputElement>) => {
+		(field: RatioFieldId) => (event: KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
-				onGearRatioCommit(field);
+				dispatch({ type: "ratio-committed", field });
 			}
 		};
 
 	const handleGearRatioInputChange =
-		(field: GearRatioField) => (event: ChangeEvent<HTMLInputElement>) => {
-			onGearRatioChange(field, event.target.value);
+		(field: RatioFieldId) => (event: ChangeEvent<HTMLInputElement>) => {
+			dispatch({
+				type: "ratio-edited",
+				field,
+				text: event.target.value,
+			});
 		};
 
 	return (
 		<FieldGroup>
-			<Field data-invalid={gearRatioInputs.launch.error ? true : undefined}>
+			<Field data-invalid={state.fields.launch.error ? true : undefined}>
 				<FieldLabel htmlFor="launch-gear-ratio">런치 기어비</FieldLabel>
 				<Input
 					aria-describedby={
-						gearRatioInputs.launch.error ? "launch-gear-ratio-error" : undefined
+						state.fields.launch.error ? "launch-gear-ratio-error" : undefined
 					}
-					aria-invalid={gearRatioInputs.launch.error ? true : undefined}
+					aria-invalid={state.fields.launch.error ? true : undefined}
 					id="launch-gear-ratio"
 					inputMode="decimal"
 					type="text"
-					value={gearRatioInputs.launch.value}
-					onBlur={() => onGearRatioCommit("launch")}
+					value={state.fields.launch.text}
+					onBlur={() => dispatch({ type: "ratio-committed", field: "launch" })}
 					onChange={handleGearRatioInputChange("launch")}
 					onKeyDown={handleGearRatioKeyDown("launch")}
 				/>
-				{gearRatioInputs.launch.error ? (
+				{state.fields.launch.error ? (
 					<FieldError id="launch-gear-ratio-error">
-						{gearRatioInputs.launch.error.message}
+						{RATIO_ERROR_MESSAGES[state.fields.launch.error]}
 					</FieldError>
 				) : null}
 			</Field>
 
-			<Field data-invalid={gearRatioInputs.topSpeed.error ? true : undefined}>
+			<Field data-invalid={state.fields.topSpeed.error ? true : undefined}>
 				<FieldLabel htmlFor="top-speed-gear-ratio">탑 스피드 기어비</FieldLabel>
 				<Input
 					aria-describedby={
-						gearRatioInputs.topSpeed.error
+						state.fields.topSpeed.error
 							? "top-speed-gear-ratio-error"
 							: undefined
 					}
-					aria-invalid={gearRatioInputs.topSpeed.error ? true : undefined}
+					aria-invalid={state.fields.topSpeed.error ? true : undefined}
 					id="top-speed-gear-ratio"
 					inputMode="decimal"
 					type="text"
-					value={gearRatioInputs.topSpeed.value}
-					onBlur={() => onGearRatioCommit("topSpeed")}
+					value={state.fields.topSpeed.text}
+					onBlur={() =>
+						dispatch({ type: "ratio-committed", field: "topSpeed" })
+					}
 					onChange={handleGearRatioInputChange("topSpeed")}
 					onKeyDown={handleGearRatioKeyDown("topSpeed")}
 				/>
-				{gearRatioInputs.topSpeed.error ? (
+				{state.fields.topSpeed.error ? (
 					<FieldError id="top-speed-gear-ratio-error">
-						{gearRatioInputs.topSpeed.error.message}
+						{RATIO_ERROR_MESSAGES[state.fields.topSpeed.error]}
 					</FieldError>
 				) : null}
 			</Field>
@@ -107,10 +112,13 @@ export function CalculatorControls({
 					variant="segmented"
 					aria-labelledby="used-gear-count-label"
 					className="grid w-full grid-cols-4"
-					value={String(usedGearCount)}
+					value={String(state.gearCount)}
 					onValueChange={(value) => {
 						if (value) {
-							onUsedGearCountChange(Number(value));
+							dispatch({
+								type: "gear-count-changed",
+								gearCount: Number(value),
+							});
 						}
 					}}
 				>
@@ -126,7 +134,7 @@ export function CalculatorControls({
 				<div className="flex items-baseline justify-between gap-2">
 					<FieldLabel>고단 밀집도</FieldLabel>
 					<span className="text-xs text-muted-foreground tabular-nums">
-						{highGearDensityPercent}%
+						{state.highGearDensityPercent}%
 					</span>
 				</div>
 				<Slider
@@ -134,11 +142,13 @@ export function CalculatorControls({
 					max={100}
 					min={0}
 					step={1}
-					value={[highGearDensityPercent]}
+					value={[state.highGearDensityPercent]}
 					onValueChange={(value) =>
-						onHighGearDensityChange(
-							value[0] ?? DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
-						)
+						dispatch({
+							type: "density-changed",
+							highGearDensityPercent:
+								value[0] ?? DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
+						})
 					}
 				/>
 			</Field>
@@ -147,7 +157,7 @@ export function CalculatorControls({
 				<div className="flex items-baseline justify-between gap-2">
 					<FieldLabel>변속 RPM</FieldLabel>
 					<span className="text-xs text-muted-foreground tabular-nums">
-						{formatNumber(shiftRpm)}
+						{formatNumber(state.shiftRpm)}
 					</span>
 				</div>
 				<Slider
@@ -155,9 +165,12 @@ export function CalculatorControls({
 					max={16000}
 					min={2000}
 					step={100}
-					value={[shiftRpm]}
+					value={[state.shiftRpm]}
 					onValueChange={(value) =>
-						onShiftRpmChange(value[0] ?? DEFAULT_GEAR_PLAN_SPEC.shiftRpm)
+						dispatch({
+							type: "shift-rpm-changed",
+							shiftRpm: value[0] ?? DEFAULT_GEAR_PLAN_SPEC.shiftRpm,
+						})
 					}
 				/>
 			</Field>
