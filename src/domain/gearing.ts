@@ -1,4 +1,4 @@
-import { densityProgress } from "@/domain/curve";
+import { powerMeanGearRatios } from "@/domain/curve";
 
 export const USED_GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -27,16 +27,13 @@ export const DEFAULT_GEAR_PLAN_SPEC: GearPlanSpec = {
 };
 
 export function computeGearPlan(spec: GearPlanSpec): GearPlan {
-	const progress = densityProgress(
+	const rawRatios = powerMeanGearRatios(
 		spec.highGearDensityPercent / 100,
 		spec.gearCount,
+		spec.launchRatio,
+		spec.topSpeedRatio,
 	);
-	const ratios = progress.map(
-		(p) =>
-			Math.round(
-				spec.launchRatio * (spec.topSpeedRatio / spec.launchRatio) ** p * 100,
-			) / 100,
-	);
+	const ratios = rawRatios.map((ratio) => Math.round(ratio * 100) / 100);
 	const postShiftRpms = ratios.map((ratio, index) =>
 		index === 0 ? null : spec.shiftRpm * (ratio / (ratios[index - 1] ?? ratio)),
 	);

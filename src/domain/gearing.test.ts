@@ -14,8 +14,8 @@ describe("computeGearPlan", () => {
 	}>([
 		{
 			spec: DEFAULT_GEAR_PLAN_SPEC,
-			expectedRatios: [2.89, 1.92, 1.43, 1.12, 0.92, 0.78],
-			expectedPostShiftRpms: [null, 5979, 6703, 7049, 7393, 7630],
+			expectedRatios: [2.89, 1.88, 1.39, 1.1, 0.91, 0.78],
+			expectedPostShiftRpms: [null, 5855, 6654, 7122, 7445, 7714],
 		},
 		{
 			spec: {
@@ -30,8 +30,8 @@ describe("computeGearPlan", () => {
 				...DEFAULT_GEAR_PLAN_SPEC,
 				highGearDensityPercent: 100,
 			},
-			expectedRatios: [2.89, 1.59, 1.2, 1, 0.87, 0.78],
-			expectedPostShiftRpms: [null, 4952, 6792, 7500, 7830, 8069],
+			expectedRatios: [2.89, 1.53, 1.17, 0.98, 0.86, 0.78],
+			expectedPostShiftRpms: [null, 4765, 6882, 7538, 7898, 8163],
 		},
 	])("computes canonical ratios and post-shift RPMs", ({
 		spec,

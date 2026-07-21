@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { densityProgress } from "./curve";
+import { powerMeanGearRatios } from "./curve";
 
-describe("densityProgress", () => {
+describe("powerMeanGearRatios", () => {
 	it.each([
 		[3, 0],
 		[3, 0.5],
@@ -10,23 +10,37 @@ describe("densityProgress", () => {
 		[6, 0],
 		[6, 0.5],
 		[6, 1],
-	])("returns bounded endpoints for %i gears at density %f", (gearCount, density) => {
-		const progress = densityProgress(density, gearCount);
+	])("pins endpoints to g1 and gN for %i gears at density %f", (gearCount, density) => {
+		const ratios = powerMeanGearRatios(density, gearCount, 2.89, 0.78);
 
-		expect(progress).toHaveLength(gearCount);
-		expect(progress[0]).toBe(0);
-		expect(progress[progress.length - 1]).toBe(1);
+		expect(ratios).toHaveLength(gearCount);
+		expect(ratios[0]).toBeCloseTo(2.89, 10);
+		expect(ratios[ratios.length - 1]).toBeCloseTo(0.78, 10);
 	});
 
-	it.each([0, 0.5, 1])("is strictly increasing at density %f", (density) => {
-		const progress = densityProgress(density, 6);
+	it.each([0, 0.5, 1])("is strictly decreasing at density %f", (density) => {
+		const ratios = powerMeanGearRatios(density, 6, 2.89, 0.78);
 
-		for (let index = 1; index < progress.length; index += 1) {
-			expect(progress[index]).toBeGreaterThan(progress[index - 1]);
+		for (let index = 1; index < ratios.length; index += 1) {
+			expect(ratios[index]).toBeLessThan(ratios[index - 1] ?? Number.NaN);
 		}
 	});
 
-	it("is exactly linear when density is zero", () => {
-		expect(densityProgress(0, 6)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+	it("is a geometric sequence when density is zero", () => {
+		const ratios = powerMeanGearRatios(0, 6, 2.89, 0.78);
+		const step = (0.78 / 2.89) ** (1 / 5);
+
+		for (let index = 1; index < ratios.length; index += 1) {
+			expect(ratios[index]).toBeCloseTo(
+				(ratios[index - 1] ?? Number.NaN) * step,
+				10,
+			);
+		}
+	});
+
+	it("interpolates the harmonic mean at density 0.5", () => {
+		const ratios = powerMeanGearRatios(0.5, 3, 2.89, 0.78);
+
+		expect(ratios[1]).toBeCloseTo(2 / (1 / 2.89 + 1 / 0.78), 10);
 	});
 });
