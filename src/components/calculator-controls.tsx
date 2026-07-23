@@ -75,7 +75,9 @@ function LabeledSlider({
 				min={min}
 				step={step}
 				value={[value]}
-				onValueChange={(values) => onValueChange(values[0] ?? value)}
+				onValueChange={(next) =>
+					onValueChange(Array.isArray(next) ? (next[0] ?? value) : next)
+				}
 			/>
 		</Field>
 	);
@@ -133,12 +135,12 @@ export function CalculatorControls({
 			<Field>
 				<FieldLabel id="used-gear-count-label">사용 기어 수</FieldLabel>
 				<ToggleGroup
-					type="single"
 					variant="segmented"
 					aria-labelledby="used-gear-count-label"
 					className="grid w-full grid-cols-4"
-					value={String(state.gearCount)}
-					onValueChange={(value) => {
+					value={[String(state.gearCount)]}
+					onValueChange={(values) => {
+						const value = values[0];
 						if (value) {
 							dispatch({
 								type: "gear-count-changed",

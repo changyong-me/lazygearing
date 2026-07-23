@@ -85,7 +85,7 @@ describe("App", () => {
 		).toBeInTheDocument();
 	});
 
-	it("renders interpolation-only controls in the legacy input order", () => {
+	it("renders interpolation-only controls in the legacy input order", async () => {
 		render(<App />);
 
 		const orderedLabels = [
@@ -109,16 +109,20 @@ describe("App", () => {
 			).toBeTruthy();
 		}
 
-		expect(screen.getAllByRole("slider")).toHaveLength(2);
+		expect(await screen.findAllByRole("slider")).toHaveLength(2);
 		expect(screen.getByRole("slider", { name: "변속 RPM" })).toHaveAttribute(
-			"aria-valuemin",
+			"min",
 			"2000",
 		);
 		expect(screen.getByRole("slider", { name: "변속 RPM" })).toHaveAttribute(
-			"aria-valuemax",
+			"max",
 			"16000",
 		);
-		expect(screen.getAllByRole("radio")).toHaveLength(8);
+		expect(
+			within(screen.getByRole("group", { name: "사용 기어 수" })).getAllByRole(
+				"button",
+			),
+		).toHaveLength(8);
 	});
 
 	it("keeps memo text separate from graph and table calculations", async () => {
@@ -188,7 +192,7 @@ describe("App", () => {
 
 		const initialRedline = within(getGearRatioGraph()).getByTestId("redline");
 		const initialY = getNumberAttribute(initialRedline, "y1");
-		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+		const rpmSlider = await screen.findByRole("slider", { name: "변속 RPM" });
 
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
@@ -207,7 +211,7 @@ describe("App", () => {
 
 		render(<App />);
 
-		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+		const rpmSlider = await screen.findByRole("slider", { name: "변속 RPM" });
 
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(70));
@@ -226,16 +230,21 @@ describe("App", () => {
 		render(<App />);
 
 		const initialRedlineY = getGraphRedlineY();
-		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
-		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+		const densitySlider = await screen.findByRole("slider", {
+			name: "고단 밀집도",
+		});
+		const rpmSlider = await screen.findByRole("slider", { name: "변속 RPM" });
 
-		await user.click(screen.getByRole("radio", { name: "3단" }));
+		await user.click(screen.getByRole("button", { name: "3단" }));
 		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 
-		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(screen.getByRole("button", { name: "3단" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "10,000");
 		expect(screen.getAllByRole("row")).toHaveLength(4);
@@ -303,7 +312,10 @@ describe("App", () => {
 
 		expectSeparatedControlValue("고단 밀집도", "50%");
 		expectSeparatedControlValue("변속 RPM", "9,000");
-		expect(screen.getByRole("radio", { name: "6단" })).toBeChecked();
+		expect(screen.getByRole("button", { name: "6단" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 
@@ -473,10 +485,12 @@ describe("App", () => {
 		await user.type(topSpeedGearRatioInput, "0.47");
 		await user.tab();
 
-		const densitySlider = screen.getByRole("slider", { name: "고단 밀집도" });
-		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+		const densitySlider = await screen.findByRole("slider", {
+			name: "고단 밀집도",
+		});
+		const rpmSlider = await screen.findByRole("slider", { name: "변속 RPM" });
 
-		await user.click(screen.getByRole("radio", { name: "3단" }));
+		await user.click(screen.getByRole("button", { name: "3단" }));
 		await user.click(densitySlider);
 		await user.keyboard("{ArrowRight}".repeat(10));
 		await user.click(rpmSlider);
@@ -486,7 +500,10 @@ describe("App", () => {
 		expect(
 			screen.getByText("0.48부터 6.00까지 입력하세요"),
 		).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(screen.getByRole("button", { name: "3단" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 		expectSeparatedControlValue("고단 밀집도", "60%");
 		expectSeparatedControlValue("변속 RPM", "16,000");
 		expect(screen.getAllByRole("row")).toHaveLength(7);
@@ -583,9 +600,12 @@ describe("App", () => {
 		await replaceGearRatioInputValue(user, getLaunchGearRatioInput(), "2.89");
 		await replaceGearRatioInputValue(user, getTopSpeedGearRatioInput(), "0.78");
 
-		await user.click(screen.getByRole("radio", { name: "3단" }));
+		await user.click(screen.getByRole("button", { name: "3단" }));
 
-		expect(screen.getByRole("radio", { name: "3단" })).toBeChecked();
+		expect(screen.getByRole("button", { name: "3단" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 		expect(screen.getAllByRole("row")).toHaveLength(4);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();
 		expect(
@@ -601,7 +621,7 @@ describe("App", () => {
 
 		render(<App />);
 
-		const rpmSlider = screen.getByRole("slider", { name: "변속 RPM" });
+		const rpmSlider = await screen.findByRole("slider", { name: "변속 RPM" });
 
 		expect(screen.getAllByRole("row")).toHaveLength(7);
 		expect(screen.getByRole("row", { name: "1단 2.89 —" })).toBeInTheDocument();

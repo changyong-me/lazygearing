@@ -1,5 +1,4 @@
-"use client";
-
+// biome-ignore-all lint/a11y/useSemanticElements: shadcn Field composes arbitrary controls without fieldset defaults.
 import { cva, type VariantProps } from "class-variance-authority";
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
@@ -74,7 +73,6 @@ function Field({
 	...props
 }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: shadcn Field composes arbitrary controls without fieldset defaults.
 		<div
 			role="group"
 			data-slot="field"
