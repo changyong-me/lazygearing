@@ -10,13 +10,16 @@ describe("powerMeanGearRatios", () => {
 		[6, 0],
 		[6, 0.5],
 		[6, 1],
-	])("pins endpoints to g1 and gN for %i gears at density %f", (gearCount, density) => {
-		const ratios = powerMeanGearRatios(density, gearCount, 2.89, 0.78);
+	])(
+		"pins endpoints to g1 and gN for %i gears at density %f",
+		(gearCount, density) => {
+			const ratios = powerMeanGearRatios(density, gearCount, 2.89, 0.78);
 
-		expect(ratios).toHaveLength(gearCount);
-		expect(ratios[0]).toBeCloseTo(2.89, 10);
-		expect(ratios[ratios.length - 1]).toBeCloseTo(0.78, 10);
-	});
+			expect(ratios).toHaveLength(gearCount);
+			expect(ratios[0]).toBeCloseTo(2.89, 10);
+			expect(ratios[ratios.length - 1]).toBeCloseTo(0.78, 10);
+		},
+	);
 
 	it.each([0, 0.5, 1])("is strictly decreasing at density %f", (density) => {
 		const ratios = powerMeanGearRatios(density, 6, 2.89, 0.78);
