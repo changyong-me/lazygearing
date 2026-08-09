@@ -10,12 +10,20 @@ export type CalculatorInputs = {
 	shiftRpm: number;
 };
 
+export type Gear = {
+	/** Two-decimal official ratio. */
+	ratio: number;
+	/** Official post-shift RPM, rounded to an integer; null for first gear. */
+	postShiftRpm: number | null;
+};
+
 export type CalculatorResult = {
-	inputs: CalculatorInputs;
-	/** Two-decimal canonical ratios, length === inputs.gearCount. */
-	ratios: number[];
-	/** Exact (unrounded) RPM after shifting into each gear; null for first gear. */
-	postShiftRpms: (number | null)[];
+	/** One entry per used gear, length === the Used Gear Count. */
+	gears: Gear[];
+	/** The RPM at which every upshift happens; the graph's redline. */
+	shiftRpm: number;
+	/** The last gear's official ratio; normalizes the graph's speed axis. */
+	topGearRatio: number;
 };
 
 export const DEFAULT_CALCULATOR_INPUTS: CalculatorInputs = {
@@ -26,6 +34,11 @@ export const DEFAULT_CALCULATOR_INPUTS: CalculatorInputs = {
 	shiftRpm: 9000,
 };
 
+/** Rounds to the two-decimal official Ratio the game accepts. */
+function toOfficialRatio(ratio: number): number {
+	return Math.round(ratio * 100) / 100;
+}
+
 export function calculateResult(inputs: CalculatorInputs): CalculatorResult {
 	const rawRatios = powerMeanGearRatios(
 		inputs.highGearDensityPercent / 100,
@@ -33,12 +46,23 @@ export function calculateResult(inputs: CalculatorInputs): CalculatorResult {
 		inputs.launchRatio,
 		inputs.topSpeedRatio,
 	);
-	const ratios = rawRatios.map((ratio) => Math.round(ratio * 100) / 100);
-	const postShiftRpms = ratios.map((ratio, index) =>
-		index === 0
-			? null
-			: inputs.shiftRpm * (ratio / (ratios[index - 1] ?? ratio)),
-	);
+	const ratios = rawRatios.map(toOfficialRatio);
+	const gears = ratios.map((ratio, index) => {
+		const previousRatio = index > 0 ? ratios[index - 1] : undefined;
 
-	return { inputs, ratios, postShiftRpms };
+		return {
+			ratio,
+			postShiftRpm:
+				previousRatio === undefined
+					? null
+					: Math.round(inputs.shiftRpm * (ratio / previousRatio)),
+		};
+	});
+
+	return {
+		gears,
+		shiftRpm: inputs.shiftRpm,
+		// The curve pins its last endpoint to the top speed ratio.
+		topGearRatio: toOfficialRatio(inputs.topSpeedRatio),
+	};
 }

@@ -1,4 +1,4 @@
-import type { CalculatorResult } from "@/domain/gearing";
+import type { CalculatorResult, Gear } from "@/domain/gearing";
 
 const PLOT_WIDTH = 800;
 const PLOT_HEIGHT = 480;
@@ -19,19 +19,6 @@ const CANVAS_HEIGHT = MARGIN.top + PLOT_HEIGHT + MARGIN.bottom;
 const RPM_GRID_LINE_COUNT = 8;
 const RPM_SCALE_INTERVAL = 1000;
 const REDLINE_MAX_SCALE_RATIO = 7.5 / 8;
-
-/** Kept for App.test.tsx, which asserts geometry against these values. */
-export const graphDimensions = {
-	CANVAS_HEIGHT,
-	CANVAS_WIDTH,
-	PLOT_BOTTOM,
-	PLOT_HEIGHT,
-	PLOT_LEFT,
-	PLOT_RIGHT,
-	PLOT_TOP,
-	PLOT_WIDTH,
-	RPM_GRID_LINE_COUNT,
-};
 
 export type GraphSegment = {
 	gear: number;
@@ -63,8 +50,8 @@ function getGraphY(rpm: number, maxRpm: number) {
 	return PLOT_BOTTOM - (rpm / maxRpm) * PLOT_HEIGHT;
 }
 
-function getGraphX(ratio: number, finalRatio: number) {
-	return PLOT_LEFT + PLOT_WIDTH * (finalRatio / ratio);
+function getGraphX(ratio: number, topGearRatio: number) {
+	return PLOT_LEFT + PLOT_WIDTH * (topGearRatio / ratio);
 }
 
 function formatRpmScaleLabel(rpm: number) {
@@ -92,39 +79,39 @@ function buildSegments(
 	result: CalculatorResult,
 	maxRpm: number,
 ): GraphSegment[] {
-	const finalRatio =
-		result.ratios[result.ratios.length - 1] ?? result.inputs.topSpeedRatio;
+	const segments: GraphSegment[] = [];
+	let previousGear: Gear | undefined;
 
-	return result.ratios.map((ratio, index) => {
-		const x2 = getGraphX(ratio, finalRatio);
+	result.gears.forEach((gear, index) => {
+		const x2 = getGraphX(gear.ratio, result.topGearRatio);
+		const y2 = getGraphY(result.shiftRpm, maxRpm);
 
-		if (index === 0) {
-			return {
+		if (gear.postShiftRpm === null || previousGear === undefined) {
+			segments.push({
 				gear: index + 1,
 				x1: PLOT_LEFT,
 				y1: PLOT_BOTTOM,
 				x2,
-				y2: getGraphY(result.inputs.shiftRpm, maxRpm),
-			};
+				y2,
+			});
+		} else {
+			segments.push({
+				gear: index + 1,
+				x1: getGraphX(previousGear.ratio, result.topGearRatio),
+				y1: getGraphY(gear.postShiftRpm, maxRpm),
+				x2,
+				y2,
+			});
 		}
 
-		const previousRatio = result.ratios[index - 1] ?? ratio;
-
-		return {
-			gear: index + 1,
-			x1: getGraphX(previousRatio, finalRatio),
-			y1: getGraphY(
-				result.postShiftRpms[index] ?? result.inputs.shiftRpm,
-				maxRpm,
-			),
-			x2,
-			y2: getGraphY(result.inputs.shiftRpm, maxRpm),
-		};
+		previousGear = gear;
 	});
+
+	return segments;
 }
 
 export function buildGraphModel(result: CalculatorResult): GraphModel {
-	const maxRpm = calculateMaxRpm(result.inputs.shiftRpm);
+	const maxRpm = calculateMaxRpm(result.shiftRpm);
 
 	return {
 		viewBox: `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`,
@@ -138,7 +125,7 @@ export function buildGraphModel(result: CalculatorResult): GraphModel {
 		},
 		yAxisLabels: buildYAxisLabels(maxRpm),
 		gridLineYs: buildGridLineYs(maxRpm),
-		redlineY: getGraphY(result.inputs.shiftRpm, maxRpm),
+		redlineY: getGraphY(result.shiftRpm, maxRpm),
 		segments: buildSegments(result, maxRpm),
 	};
 }

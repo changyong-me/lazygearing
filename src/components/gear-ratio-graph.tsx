@@ -1,5 +1,5 @@
+import { buildGraphModel } from "@/domain/gear-graph-model";
 import type { CalculatorResult } from "@/domain/gearing";
-import { buildGraphModel } from "./gear-graph-model";
 
 const Y_AXIS_LABEL_X = 56;
 

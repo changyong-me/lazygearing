@@ -7,7 +7,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import type { CalculatorResult } from "@/domain/gearing";
-import { formatNumber } from "@/lib/format";
+import { formatRatio, formatRpm } from "@/lib/format";
 
 type GearRatioResultTableProps = {
 	result: CalculatorResult;
@@ -24,20 +24,19 @@ export function GearRatioResultTable({ result }: GearRatioResultTableProps) {
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{result.ratios.map((ratio, index) => {
-					const gear = `${index + 1}단`;
-					const postShiftRpm = result.postShiftRpms[index];
+				{result.gears.map((gear, index) => {
+					const label = `${index + 1}단`;
 
 					return (
-						<TableRow key={gear}>
-							<TableCell className="font-medium">{gear}</TableCell>
+						<TableRow key={label}>
+							<TableCell className="font-medium">{label}</TableCell>
 							<TableCell className="text-right tabular-nums">
-								{ratio.toFixed(2)}
+								{formatRatio(gear.ratio)}
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
-								{postShiftRpm === null
+								{gear.postShiftRpm === null
 									? "—"
-									: formatNumber(Math.round(postShiftRpm))}
+									: formatRpm(gear.postShiftRpm)}
 							</TableCell>
 						</TableRow>
 					);

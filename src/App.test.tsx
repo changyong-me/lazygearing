@@ -1,11 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { graphDimensions } from "@/components/gear-graph-model";
 
 import App from "./App";
-
-const { PLOT_BOTTOM, PLOT_HEIGHT, PLOT_LEFT, PLOT_WIDTH } = graphDimensions;
 
 function getLaunchGearRatioInput() {
 	return screen.getByLabelText("런치 기어비") as HTMLInputElement;
@@ -270,37 +267,15 @@ describe("App", () => {
 		await replaceGearRatioInputValue(user, getTopSpeedGearRatioInput(), "0.78");
 		await user.tab();
 
+		// Segment geometry is asserted in gear-graph-model.test.ts.
 		const graph = getGearRatioGraph();
-		const redline = within(graph).getByTestId("redline");
 		const segments = within(graph).getAllByTestId("gear-segment");
-		const plotLeft = PLOT_LEFT;
-		const plotBottom = PLOT_BOTTOM;
-		const plotWidth = PLOT_WIDTH;
-		const plotHeight = PLOT_HEIGHT;
-		const redlineY = getNumberAttribute(redline, "y1");
-		const firstSegment = segments[0];
-		const secondSegment = segments[1];
-		const finalSegment = segments[segments.length - 1];
 
 		expect(segments).toHaveLength(6);
 
 		for (const segment of segments) {
 			expect(segment).toHaveAttribute("stroke-linecap", "round");
 		}
-
-		expect(getNumberAttribute(firstSegment, "x1")).toBeCloseTo(plotLeft);
-		expect(getNumberAttribute(firstSegment, "y1")).toBeCloseTo(plotBottom);
-		expect(getNumberAttribute(firstSegment, "x2")).toBeCloseTo(
-			plotLeft + plotWidth * (0.78 / 2.89),
-		);
-		expect(getNumberAttribute(firstSegment, "y2")).toBeCloseTo(redlineY);
-		expect(getNumberAttribute(secondSegment, "y1")).toBeCloseTo(
-			plotBottom - ((9000 * 1.88) / 2.89 / 10000) * plotHeight,
-		);
-		expect(getNumberAttribute(finalSegment, "x2")).toBeCloseTo(
-			plotLeft + plotWidth,
-		);
-		expect(getNumberAttribute(finalSegment, "y2")).toBeCloseTo(redlineY);
 	});
 
 	it("calculates the default six-speed table on first load", () => {

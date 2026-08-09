@@ -7,6 +7,7 @@ import {
 	type RatioTextValidation,
 	validateRatioText,
 } from "@/domain/ratio-input";
+import { formatRatio } from "@/lib/format";
 
 export type RatioFieldId = "launch" | "topSpeed";
 
@@ -51,11 +52,11 @@ const RELATIONSHIP_ERROR_CODES = new Set<RatioErrorCode>([
 export const initialCalculatorState: CalculatorState = {
 	fields: {
 		launch: {
-			text: DEFAULT_CALCULATOR_INPUTS.launchRatio.toFixed(2),
+			text: formatRatio(DEFAULT_CALCULATOR_INPUTS.launchRatio),
 			error: null,
 		},
 		topSpeed: {
-			text: DEFAULT_CALCULATOR_INPUTS.topSpeedRatio.toFixed(2),
+			text: formatRatio(DEFAULT_CALCULATOR_INPUTS.topSpeedRatio),
 			error: null,
 		},
 	},

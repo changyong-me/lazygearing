@@ -11,7 +11,7 @@ import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { USED_GEAR_COUNT_OPTIONS } from "@/domain/gearing";
 import type { RatioErrorCode } from "@/domain/ratio-input";
-import { formatNumber } from "@/lib/format";
+import { formatRpm } from "@/lib/format";
 import type {
 	CalculatorEvent,
 	CalculatorState,
@@ -174,7 +174,7 @@ export function CalculatorControls({
 			/>
 
 			<LabeledSlider
-				displayValue={formatNumber(state.shiftRpm)}
+				displayValue={formatRpm(state.shiftRpm)}
 				label="변속 RPM"
 				labelId="shift-rpm-label"
 				max={16000}

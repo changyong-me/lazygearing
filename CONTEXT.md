@@ -34,4 +34,8 @@ A gear ratio, rounded to two decimal places. The rounded value is the official v
 _Avoid_: canonical ratio (same thing; say "ratio")
 
 **Post-Shift RPM** (변속 후 RPM):
-The RPM the engine lands on right after an upshift: Shift RPM × (new ratio ÷ previous ratio). The first gear has none.
+The RPM the engine lands on right after an upshift: Shift RPM × (new ratio ÷ previous ratio), rounded to an integer. The rounded integer is the official value — the graph and the result table both use it. The first gear has none.
+
+**Top Gear Ratio** (최고단 기어비):
+The last entry of the Result's ratio series. It equals the committed Top Speed Ratio, but it belongs to the Result: the graph's speed axis is normalized by it.
+_Avoid_: final ratio (suggests a real drivetrain's final drive, which the app does not model)
