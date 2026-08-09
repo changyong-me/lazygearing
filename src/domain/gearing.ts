@@ -2,7 +2,7 @@ import { powerMeanGearRatios } from "@/domain/curve";
 
 export const USED_GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
 
-export type GearPlanSpec = {
+export type CalculatorInputs = {
 	launchRatio: number;
 	topSpeedRatio: number;
 	gearCount: number;
@@ -10,15 +10,15 @@ export type GearPlanSpec = {
 	shiftRpm: number;
 };
 
-export type GearPlan = {
-	spec: GearPlanSpec;
-	/** Two-decimal canonical ratios, length === spec.gearCount. */
+export type CalculatorResult = {
+	inputs: CalculatorInputs;
+	/** Two-decimal canonical ratios, length === inputs.gearCount. */
 	ratios: number[];
 	/** Exact (unrounded) RPM after shifting into each gear; null for first gear. */
 	postShiftRpms: (number | null)[];
 };
 
-export const DEFAULT_GEAR_PLAN_SPEC: GearPlanSpec = {
+export const DEFAULT_CALCULATOR_INPUTS: CalculatorInputs = {
 	launchRatio: 2.89,
 	topSpeedRatio: 0.78,
 	gearCount: 6,
@@ -26,17 +26,19 @@ export const DEFAULT_GEAR_PLAN_SPEC: GearPlanSpec = {
 	shiftRpm: 9000,
 };
 
-export function computeGearPlan(spec: GearPlanSpec): GearPlan {
+export function calculateResult(inputs: CalculatorInputs): CalculatorResult {
 	const rawRatios = powerMeanGearRatios(
-		spec.highGearDensityPercent / 100,
-		spec.gearCount,
-		spec.launchRatio,
-		spec.topSpeedRatio,
+		inputs.highGearDensityPercent / 100,
+		inputs.gearCount,
+		inputs.launchRatio,
+		inputs.topSpeedRatio,
 	);
 	const ratios = rawRatios.map((ratio) => Math.round(ratio * 100) / 100);
 	const postShiftRpms = ratios.map((ratio, index) =>
-		index === 0 ? null : spec.shiftRpm * (ratio / (ratios[index - 1] ?? ratio)),
+		index === 0
+			? null
+			: inputs.shiftRpm * (ratio / (ratios[index - 1] ?? ratio)),
 	);
 
-	return { spec, ratios, postShiftRpms };
+	return { inputs, ratios, postShiftRpms };
 }

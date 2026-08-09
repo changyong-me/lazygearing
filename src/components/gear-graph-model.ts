@@ -1,4 +1,4 @@
-import type { GearPlan } from "@/domain/gearing";
+import type { CalculatorResult } from "@/domain/gearing";
 
 const PLOT_WIDTH = 800;
 const PLOT_HEIGHT = 480;
@@ -88,11 +88,14 @@ function buildYAxisLabels(maxRpm: number) {
 	}));
 }
 
-function buildSegments(plan: GearPlan, maxRpm: number): GraphSegment[] {
+function buildSegments(
+	result: CalculatorResult,
+	maxRpm: number,
+): GraphSegment[] {
 	const finalRatio =
-		plan.ratios[plan.ratios.length - 1] ?? plan.spec.topSpeedRatio;
+		result.ratios[result.ratios.length - 1] ?? result.inputs.topSpeedRatio;
 
-	return plan.ratios.map((ratio, index) => {
+	return result.ratios.map((ratio, index) => {
 		const x2 = getGraphX(ratio, finalRatio);
 
 		if (index === 0) {
@@ -101,24 +104,27 @@ function buildSegments(plan: GearPlan, maxRpm: number): GraphSegment[] {
 				x1: PLOT_LEFT,
 				y1: PLOT_BOTTOM,
 				x2,
-				y2: getGraphY(plan.spec.shiftRpm, maxRpm),
+				y2: getGraphY(result.inputs.shiftRpm, maxRpm),
 			};
 		}
 
-		const previousRatio = plan.ratios[index - 1] ?? ratio;
+		const previousRatio = result.ratios[index - 1] ?? ratio;
 
 		return {
 			gear: index + 1,
 			x1: getGraphX(previousRatio, finalRatio),
-			y1: getGraphY(plan.postShiftRpms[index] ?? plan.spec.shiftRpm, maxRpm),
+			y1: getGraphY(
+				result.postShiftRpms[index] ?? result.inputs.shiftRpm,
+				maxRpm,
+			),
 			x2,
-			y2: getGraphY(plan.spec.shiftRpm, maxRpm),
+			y2: getGraphY(result.inputs.shiftRpm, maxRpm),
 		};
 	});
 }
 
-export function buildGraphModel(plan: GearPlan): GraphModel {
-	const maxRpm = calculateMaxRpm(plan.spec.shiftRpm);
+export function buildGraphModel(result: CalculatorResult): GraphModel {
+	const maxRpm = calculateMaxRpm(result.inputs.shiftRpm);
 
 	return {
 		viewBox: `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`,
@@ -132,7 +138,7 @@ export function buildGraphModel(plan: GearPlan): GraphModel {
 		},
 		yAxisLabels: buildYAxisLabels(maxRpm),
 		gridLineYs: buildGridLineYs(maxRpm),
-		redlineY: getGraphY(plan.spec.shiftRpm, maxRpm),
-		segments: buildSegments(plan, maxRpm),
+		redlineY: getGraphY(result.inputs.shiftRpm, maxRpm),
+		segments: buildSegments(result, maxRpm),
 	};
 }

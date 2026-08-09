@@ -6,14 +6,14 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import type { GearPlan } from "@/domain/gearing";
+import type { CalculatorResult } from "@/domain/gearing";
 import { formatNumber } from "@/lib/format";
 
 type GearRatioResultTableProps = {
-	plan: GearPlan;
+	result: CalculatorResult;
 };
 
-export function GearRatioResultTable({ plan }: GearRatioResultTableProps) {
+export function GearRatioResultTable({ result }: GearRatioResultTableProps) {
 	return (
 		<Table aria-label="기어비 계산 결과">
 			<TableHeader>
@@ -24,9 +24,9 @@ export function GearRatioResultTable({ plan }: GearRatioResultTableProps) {
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{plan.ratios.map((ratio, index) => {
+				{result.ratios.map((ratio, index) => {
 					const gear = `${index + 1}단`;
-					const postShiftRpm = plan.postShiftRpms[index];
+					const postShiftRpm = result.postShiftRpms[index];
 
 					return (
 						<TableRow key={gear}>

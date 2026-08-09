@@ -1,0 +1,3 @@
+# Commit-on-blur inputs with a frozen last-valid Result
+
+Ratio text fields do not recalculate on every keystroke; a value is committed on blur or Enter (`src/state/calculator.ts`). The state always keeps the last successfully committed Inputs snapshot, so the graph and table are always renderable. When a commit contains a blocking validation error, the output is not cleared — it keeps showing the last valid Result in a state the code calls `frozen` (a project-invented name, not a standard term), until a fully valid commit clears it. We chose this over live recalculation and over blanking on error because half-typed numbers produce garbage curves, and blanking the output loses the user's reference point while fixing a typo.

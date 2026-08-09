@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { computeGearPlan, DEFAULT_GEAR_PLAN_SPEC } from "@/domain/gearing";
+import { calculateResult, DEFAULT_CALCULATOR_INPUTS } from "@/domain/gearing";
 
 import { buildGraphModel } from "./gear-graph-model";
 
 describe("buildGraphModel", () => {
-	it("builds graph geometry from the default gear plan", () => {
-		const model = buildGraphModel(computeGearPlan(DEFAULT_GEAR_PLAN_SPEC));
+	it("builds graph geometry from the default gear result", () => {
+		const model = buildGraphModel(calculateResult(DEFAULT_CALCULATOR_INPUTS));
 
 		expect(model.viewBox).toBe("0 0 876 504");
 		expect(model.redlineY).toBe(60);

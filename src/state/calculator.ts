@@ -1,4 +1,7 @@
-import { DEFAULT_GEAR_PLAN_SPEC, type GearPlanSpec } from "@/domain/gearing";
+import {
+	type CalculatorInputs,
+	DEFAULT_CALCULATOR_INPUTS,
+} from "@/domain/gearing";
 import {
 	type RatioErrorCode,
 	type RatioTextValidation,
@@ -18,7 +21,7 @@ export type CalculatorState = {
 	highGearDensityPercent: number;
 	shiftRpm: number;
 	/** #22's single successful snapshot. Always present and always renderable. */
-	committed: GearPlanSpec;
+	committed: CalculatorInputs;
 	/** True after a commit with any blocking error; cleared by a fully valid commit. */
 	frozen: boolean;
 };
@@ -48,18 +51,18 @@ const RELATIONSHIP_ERROR_CODES = new Set<RatioErrorCode>([
 export const initialCalculatorState: CalculatorState = {
 	fields: {
 		launch: {
-			text: DEFAULT_GEAR_PLAN_SPEC.launchRatio.toFixed(2),
+			text: DEFAULT_CALCULATOR_INPUTS.launchRatio.toFixed(2),
 			error: null,
 		},
 		topSpeed: {
-			text: DEFAULT_GEAR_PLAN_SPEC.topSpeedRatio.toFixed(2),
+			text: DEFAULT_CALCULATOR_INPUTS.topSpeedRatio.toFixed(2),
 			error: null,
 		},
 	},
-	gearCount: DEFAULT_GEAR_PLAN_SPEC.gearCount,
-	highGearDensityPercent: DEFAULT_GEAR_PLAN_SPEC.highGearDensityPercent,
-	shiftRpm: DEFAULT_GEAR_PLAN_SPEC.shiftRpm,
-	committed: DEFAULT_GEAR_PLAN_SPEC,
+	gearCount: DEFAULT_CALCULATOR_INPUTS.gearCount,
+	highGearDensityPercent: DEFAULT_CALCULATOR_INPUTS.highGearDensityPercent,
+	shiftRpm: DEFAULT_CALCULATOR_INPUTS.shiftRpm,
+	committed: DEFAULT_CALCULATOR_INPUTS,
 	frozen: false,
 };
 
@@ -133,7 +136,7 @@ function clearOtherRelationshipError(
 function updateCommittedOption(
 	state: CalculatorState,
 	value: Partial<
-		Pick<GearPlanSpec, "gearCount" | "highGearDensityPercent" | "shiftRpm">
+		Pick<CalculatorInputs, "gearCount" | "highGearDensityPercent" | "shiftRpm">
 	>,
 ) {
 	return state.frozen ? state.committed : { ...state.committed, ...value };

@@ -7,4 +7,17 @@ LazyGearing is a gear ratio calculator. It helps compare launch and top-speed ge
 ## Project instructions
 
 - When making UI, styling, layout, or visual-brand changes, consult `DESIGN.md` before implementation.
-- Use Cloudflare Builds through pushes to the connected Git repository; do not run `wrangler deploy` unless explicitly requested.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repo's GitHub Issues via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

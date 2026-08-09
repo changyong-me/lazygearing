@@ -6,7 +6,7 @@ import { GearRatioResultTable } from "@/components/gear-ratio-result-table";
 import { MStripe } from "@/components/m-stripe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { computeGearPlan } from "@/domain/gearing";
+import { calculateResult } from "@/domain/gearing";
 import { calculatorReducer, initialCalculatorState } from "@/state/calculator";
 
 function App() {
@@ -14,8 +14,8 @@ function App() {
 		calculatorReducer,
 		initialCalculatorState,
 	);
-	const plan = useMemo(
-		() => computeGearPlan(state.committed),
+	const result = useMemo(
+		() => calculateResult(state.committed),
 		[state.committed],
 	);
 
@@ -65,8 +65,8 @@ function App() {
 							<CardTitle>결과</CardTitle>
 						</CardHeader>
 						<CardContent className="flex flex-col gap-4">
-							<GearRatioGraph plan={plan} />
-							<GearRatioResultTable plan={plan} />
+							<GearRatioGraph result={result} />
+							<GearRatioResultTable result={result} />
 						</CardContent>
 					</Card>
 				</div>

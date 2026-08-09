@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GEAR_PLAN_SPEC, type GearPlanSpec } from "@/domain/gearing";
+import {
+	type CalculatorInputs,
+	DEFAULT_CALCULATOR_INPUTS,
+} from "@/domain/gearing";
 import {
 	type CalculatorState,
 	calculatorReducer,
@@ -109,7 +112,7 @@ describe("calculatorReducer", () => {
 		});
 
 		expect(updatedDensity.committed).toEqual({
-			...DEFAULT_GEAR_PLAN_SPEC,
+			...DEFAULT_CALCULATOR_INPUTS,
 			gearCount: 3,
 			highGearDensityPercent: 60,
 		});
@@ -118,8 +121,8 @@ describe("calculatorReducer", () => {
 	});
 
 	it("rebuilds committed from latest visible options after a frozen commit succeeds", () => {
-		const previousCommitted: GearPlanSpec = {
-			...DEFAULT_GEAR_PLAN_SPEC,
+		const previousCommitted: CalculatorInputs = {
+			...DEFAULT_CALCULATOR_INPUTS,
 			topSpeedRatio: 0.78,
 		};
 		const state = calculatorReducer(

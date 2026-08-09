@@ -1,14 +1,14 @@
-import type { GearPlan } from "@/domain/gearing";
+import type { CalculatorResult } from "@/domain/gearing";
 import { buildGraphModel } from "./gear-graph-model";
 
 const Y_AXIS_LABEL_X = 56;
 
 type GearRatioGraphProps = {
-	plan: GearPlan;
+	result: CalculatorResult;
 };
 
-export function GearRatioGraph({ plan }: GearRatioGraphProps) {
-	const model = buildGraphModel(plan);
+export function GearRatioGraph({ result }: GearRatioGraphProps) {
+	const model = buildGraphModel(result);
 
 	return (
 		<svg
