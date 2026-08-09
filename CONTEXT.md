@@ -7,7 +7,7 @@ A gear ratio calculator for Forza Horizon. The player enters five inputs, and th
 Canonical terms are English, matching the code. Korean UI labels are noted per term.
 
 **Inputs** (입력):
-The five values the user controls: launch ratio, top speed ratio, used gear count, high-gear density, and shift RPM.
+The five values the user controls: launch ratio, top speed ratio, used gear count, high-gear density, and shift RPM. Their range constants and validation rules are owned by `src/domain/inputs.ts`.
 _Avoid_: spec, plan spec
 
 **Result** (결과):

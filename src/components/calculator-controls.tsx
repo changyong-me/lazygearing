@@ -9,9 +9,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { USED_GEAR_COUNT_OPTIONS } from "@/domain/gearing";
-import type { RatioErrorCode } from "@/domain/ratio-input";
-import { formatRpm } from "@/lib/format";
+import {
+	HIGH_GEAR_DENSITY_BOUNDS,
+	MAX_GEAR_RATIO,
+	MIN_GEAR_RATIO,
+	type RatioErrorCode,
+	SHIFT_RPM_BOUNDS,
+	USED_GEAR_COUNT_OPTIONS,
+} from "@/domain/inputs";
+import { formatRatio, formatRpm } from "@/lib/format";
 import type {
 	CalculatorEvent,
 	CalculatorState,
@@ -26,7 +32,7 @@ type CalculatorControlsProps = {
 const RATIO_ERROR_MESSAGES: Record<RatioErrorCode, string> = {
 	"invalid-number": "올바른 숫자를 입력하세요",
 	"too-many-decimals": "소수점 둘째 자리까지 입력하세요",
-	"out-of-range": "0.48부터 6.00까지 입력하세요",
+	"out-of-range": `${formatRatio(MIN_GEAR_RATIO)}부터 ${formatRatio(MAX_GEAR_RATIO)}까지 입력하세요`,
 	"below-top-speed": "탑 스피드 기어비 이상을 입력하세요",
 	"above-launch": "런치 기어비 이하를 입력하세요",
 };
@@ -161,9 +167,9 @@ export function CalculatorControls({
 				displayValue={`${state.highGearDensityPercent}%`}
 				label="고단 밀집도"
 				labelId="high-gear-density-label"
-				max={100}
-				min={0}
-				step={1}
+				max={HIGH_GEAR_DENSITY_BOUNDS.max}
+				min={HIGH_GEAR_DENSITY_BOUNDS.min}
+				step={HIGH_GEAR_DENSITY_BOUNDS.step}
 				value={state.highGearDensityPercent}
 				onValueChange={(highGearDensityPercent) =>
 					dispatch({
@@ -177,9 +183,9 @@ export function CalculatorControls({
 				displayValue={formatRpm(state.shiftRpm)}
 				label="변속 RPM"
 				labelId="shift-rpm-label"
-				max={16000}
-				min={2000}
-				step={100}
+				max={SHIFT_RPM_BOUNDS.max}
+				min={SHIFT_RPM_BOUNDS.min}
+				step={SHIFT_RPM_BOUNDS.step}
 				value={state.shiftRpm}
 				onValueChange={(shiftRpm) =>
 					dispatch({

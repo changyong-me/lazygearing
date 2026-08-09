@@ -1,7 +1,5 @@
 import { powerMeanGearRatios } from "@/domain/curve";
 
-export const USED_GEAR_COUNT_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10];
-
 export type CalculatorInputs = {
 	launchRatio: number;
 	topSpeedRatio: number;

@@ -191,3 +191,35 @@ describe("calculatorReducer", () => {
 		expect(invalidState.committed).toBe(state.committed);
 	});
 });
+
+describe("calculatorReducer option clamping", () => {
+	it("clamps an out-of-range gear count instead of poisoning the curve", () => {
+		const state = calculatorReducer(initialCalculatorState, {
+			type: "gear-count-changed",
+			gearCount: 1,
+		});
+
+		expect(state.gearCount).toBe(3);
+		expect(state.committed.gearCount).toBe(3);
+	});
+
+	it("clamps an out-of-range density", () => {
+		const state = calculatorReducer(initialCalculatorState, {
+			type: "density-changed",
+			highGearDensityPercent: 150,
+		});
+
+		expect(state.highGearDensityPercent).toBe(100);
+		expect(state.committed.highGearDensityPercent).toBe(100);
+	});
+
+	it("clamps an out-of-range shift RPM", () => {
+		const state = calculatorReducer(initialCalculatorState, {
+			type: "shift-rpm-changed",
+			shiftRpm: 500,
+		});
+
+		expect(state.shiftRpm).toBe(2000);
+		expect(state.committed.shiftRpm).toBe(2000);
+	});
+});

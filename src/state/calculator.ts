@@ -3,10 +3,14 @@ import {
 	DEFAULT_CALCULATOR_INPUTS,
 } from "@/domain/gearing";
 import {
+	clampGearCount,
+	clampHighGearDensityPercent,
+	clampShiftRpm,
 	type RatioErrorCode,
 	type RatioTextValidation,
+	validateRatioRelationship,
 	validateRatioText,
-} from "@/domain/ratio-input";
+} from "@/domain/inputs";
 import { formatRatio } from "@/lib/format";
 
 export type RatioFieldId = "launch" | "topSpeed";
@@ -102,11 +106,16 @@ function normalizeRatioFields(
 		return { fields: nextFields, ratios: null };
 	}
 
-	if (launchRatio.value < topSpeedRatio.value) {
+	const relationshipError = validateRatioRelationship(
+		launchRatio.value,
+		topSpeedRatio.value,
+	);
+
+	if (relationshipError !== null) {
 		return {
 			fields: {
-				launch: { ...nextFields.launch, error: "below-top-speed" },
-				topSpeed: { ...nextFields.topSpeed, error: "above-launch" },
+				launch: { ...nextFields.launch, error: relationshipError.launch },
+				topSpeed: { ...nextFields.topSpeed, error: relationshipError.topSpeed },
 			},
 			ratios: null,
 		};
@@ -148,28 +157,35 @@ export function calculatorReducer(
 	event: CalculatorEvent,
 ): CalculatorState {
 	switch (event.type) {
-		case "gear-count-changed":
+		case "gear-count-changed": {
+			const gearCount = clampGearCount(event.gearCount);
+
 			return {
 				...state,
-				gearCount: event.gearCount,
-				committed: updateCommittedOption(state, {
-					gearCount: event.gearCount,
-				}),
+				gearCount,
+				committed: updateCommittedOption(state, { gearCount }),
 			};
-		case "density-changed":
+		}
+		case "density-changed": {
+			const highGearDensityPercent = clampHighGearDensityPercent(
+				event.highGearDensityPercent,
+			);
+
 			return {
 				...state,
-				highGearDensityPercent: event.highGearDensityPercent,
-				committed: updateCommittedOption(state, {
-					highGearDensityPercent: event.highGearDensityPercent,
-				}),
+				highGearDensityPercent,
+				committed: updateCommittedOption(state, { highGearDensityPercent }),
 			};
-		case "shift-rpm-changed":
+		}
+		case "shift-rpm-changed": {
+			const shiftRpm = clampShiftRpm(event.shiftRpm);
+
 			return {
 				...state,
-				shiftRpm: event.shiftRpm,
-				committed: updateCommittedOption(state, { shiftRpm: event.shiftRpm }),
+				shiftRpm,
+				committed: updateCommittedOption(state, { shiftRpm }),
 			};
+		}
 		case "ratio-edited": {
 			const fields = {
 				...state.fields,
