@@ -4,10 +4,6 @@
 
 LazyGearing is a gear ratio calculator. It helps compare launch and top-speed gear ratios, used gear count, high-gear density, and shift RPM, then displays calculated ratios with a graph and result table.
 
-## Project instructions
-
-- When making UI, styling, layout, or visual-brand changes, consult `DESIGN.md` before implementation.
-
 ## Agent skills
 
 ### Issue tracker
